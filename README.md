@@ -1,3 +1,3 @@
-# Faith Creates Academy (demo)
+# Faith Creates Academy
 
-Test copy of the Faith Creates Academy demo page with the laptop layout fixes. The waitlist form in this demo does not save sign-ups yet.
+Public website with the waitlist. Sign-ups and contact messages are saved in Supabase, and Faith sees them at /#admin.
