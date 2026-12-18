@@ -463,7 +463,7 @@ document.addEventListener("submit", (e) => {
 
 });
 
-const SB_URL = "https://zdehymmntkmaytvbqaqb.supabase.co", SB_KEY = "sb_publishable_MVeql8FhwQ-1hD7lE-l7vw_5tdSWpAZ", TS_KEY = "";
+const SB_URL = "https://zdehymmntkmaytvbqaqb.supabase.co", SB_KEY = "sb_publishable_MVeql8FhwQ-1hD7lE-l7vw_5tdSWpAZ", TS_KEY = "0x4AAAAAAG1WIb1g-rqZ_iM7";
 // ---- Show / hide password ----
 const EYE = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
 const EYE_OFF = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>';
@@ -534,9 +534,18 @@ async function viaFunction(body, form) {
   finally { resetTurnstile(form); }
 }
 
+// Until the checked function is live (and lock-down.sql is run), fall back to the direct route.
+async function withCheck(body, form, direct) {
+  try { return await viaFunction(body, form); }
+  catch (e) { if (e.captcha) throw e; return direct(); }
+}
+
 async function joinWaitlist(row, trap, form) {
   if (trap) return; // hidden spam trap was filled in by a bot
-  if (TS_KEY) return viaFunction({ type: "waitlist", ...row }, form);
+  if (TS_KEY) return withCheck({ type: "waitlist", ...row }, form, () => joinWaitlistDirect(row));
+  return joinWaitlistDirect(row);
+}
+async function joinWaitlistDirect(row) {
   try {
     await SB.req("/rest/v1/waitlist", { method: "POST", body: { name: row.name.slice(0, 120), email: row.email.toLowerCase().slice(0, 200), course: row.course }, headers: { Prefer: "return=minimal" } });
   } catch (e) {
@@ -547,7 +556,10 @@ async function joinWaitlist(row, trap, form) {
 
 async function sendMessage(row, trap, form) {
   if (trap) return;
-  if (TS_KEY) return viaFunction({ type: "contact", ...row }, form);
+  if (TS_KEY) return withCheck({ type: "contact", ...row }, form, () => sendMessageDirect(row));
+  return sendMessageDirect(row);
+}
+async function sendMessageDirect(row) {
   await SB.req("/rest/v1/messages", { method: "POST", body: { name: row.name.slice(0, 120), email: row.email.toLowerCase().slice(0, 200), subject: (row.subject || "").slice(0, 200), message: row.message.slice(0, 5000) }, headers: { Prefer: "return=minimal" } });
 }
 
