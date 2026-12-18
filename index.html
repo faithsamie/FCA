@@ -663,8 +663,8 @@ document.addEventListener("click", async (e) => {
   }
 }, true);
 // ---- Prices in the visitor's own currency ----
-// Normal price US$50, early waitlist price US$30.
-const PRICE_USD = { normal: 50, early: 30 };
+// Normal price ₦50,000, early waitlist price ₦25,000. Other currencies are converted from naira.
+const PRICE_NGN = { normal: 50000, early: 25000 };
 const EURO = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
 const CURRENCY_OF = Object.assign(Object.fromEntries(EURO.map((c) => [c, "EUR"])), {
   US: "USD", NG: "NGN", GH: "GHS", KE: "KES", ZA: "ZAR", UG: "UGX", TZ: "TZS", RW: "RWF", EG: "EGP", MA: "MAD",
@@ -679,7 +679,7 @@ const CURRENCY_OF = Object.assign(Object.fromEntries(EURO.map((c) => [c, "EUR"])
 const FALLBACK_RATES = { USD: 1, NGN: 1500, GHS: 12, KES: 129, ZAR: 17.5, EUR: 0.86, GBP: 0.75, CAD: 1.38, AUD: 1.52, INR: 88, AED: 3.67, XOF: 565, XAF: 565 };
 const TZ_COUNTRY = { "Africa/Lagos": "NG", "Africa/Accra": "GH", "Africa/Nairobi": "KE", "Africa/Johannesburg": "ZA", "Africa/Kampala": "UG", "Africa/Cairo": "EG", "Europe/London": "GB", "Europe/Dublin": "IE", "Asia/Kolkata": "IN", "Asia/Dubai": "AE" };
 
-const PRICE = { currency: "USD", rate: 1 };
+const PRICE = { currency: "NGN", rate: 1 }; // rate = units of currency per ₦1
 
 function guessCountry() {
   for (const l of navigator.languages || [navigator.language]) { const m = /[-_]([A-Za-z]{2})$/.exec(l || ""); if (m && CURRENCY_OF[m[1].toUpperCase()]) return m[1].toUpperCase(); }
@@ -690,25 +690,25 @@ const withTimeout = (url, ms) => { const c = new AbortController(); const t = se
 async function loadLocalPrice() {
   try {
     const saved = JSON.parse(localStorage.getItem("fca-price") || "null");
-    if (saved && Date.now() - saved.at < 12 * 3600e3) { Object.assign(PRICE, saved); fillPrices(); return; }
+    if (saved && saved.base === "NGN" && Date.now() - saved.at < 12 * 3600e3) { Object.assign(PRICE, saved); fillPrices(); return; }
   } catch {}
   let country = null;
   try { country = (await withTimeout("https://api.country.is/", 2500)).country; } catch {}
   if (!country || !CURRENCY_OF[country]) country = guessCountry();
   const currency = CURRENCY_OF[country] || "USD";
-  let rate = FALLBACK_RATES[currency] || null;
-  if (currency !== "USD") {
-    try { const d = await withTimeout("https://open.er-api.com/v6/latest/USD", 3500); if (d.rates && d.rates[currency]) rate = d.rates[currency]; } catch {}
-  }
-  if (!rate) return; // unknown currency and no live rate: stay in US dollars
+  if (currency === "NGN") return; // already showing naira
+  let perUsd = FALLBACK_RATES[currency] || null, ngnPerUsd = FALLBACK_RATES.NGN;
+  try { const d = await withTimeout("https://open.er-api.com/v6/latest/USD", 3500); if (d.rates?.[currency]) perUsd = d.rates[currency]; if (d.rates?.NGN) ngnPerUsd = d.rates.NGN; } catch {}
+  if (!perUsd) return; // unknown currency and no live rate: stay in naira
+  const rate = perUsd / ngnPerUsd;
   Object.assign(PRICE, { currency, rate });
-  try { localStorage.setItem("fca-price", JSON.stringify({ currency, rate, at: Date.now() })); } catch {}
+  try { localStorage.setItem("fca-price", JSON.stringify({ base: "NGN", currency, rate, at: Date.now() })); } catch {}
   fillPrices();
 }
 
-function money(usd, currency, rate) {
-  let v = usd * rate;
-  if (currency !== "USD") { const step = v >= 100 ? Math.pow(10, Math.floor(Math.log10(v)) - 1) : 1; v = Math.round(v / step) * step; }
+function money(ngn, currency, rate) {
+  let v = ngn * rate;
+  if (currency !== "NGN") { const step = v >= 100 ? Math.pow(10, Math.floor(Math.log10(v)) - 1) : 1; v = Math.round(v / step) * step; }
   try { return new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(v); }
   catch { return currency + " " + Math.round(v).toLocaleString(); }
 }
@@ -716,8 +716,8 @@ function money(usd, currency, rate) {
 function fillPrices() {
   const { currency, rate } = PRICE;
   document.querySelectorAll("[data-price]").forEach((el) => {
-    const local = `<s class="font-normal opacity-60" aria-label="Normal price ${money(PRICE_USD.normal, currency, rate)}">${money(PRICE_USD.normal, currency, rate)}</s> ${money(PRICE_USD.early, currency, rate)}`;
-    const usd = currency === "USD" ? "" : ` (about US$${PRICE_USD.early})`;
+    const local = `<s class="font-normal opacity-60" aria-label="Normal price ${money(PRICE_NGN.normal, currency, rate)}">${money(PRICE_NGN.normal, currency, rate)}</s> ${money(PRICE_NGN.early, currency, rate)}`;
+    const usd = currency === "NGN" ? "" : ` (₦${PRICE_NGN.early.toLocaleString("en-NG")})`;
     el.innerHTML = el.dataset.price === "block"
       ? `${local}<span class="mt-1 block text-xs font-medium opacity-80">Early waitlist price${usd}</span>`
       : `${local}${usd}`;
