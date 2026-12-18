@@ -202,6 +202,7 @@ function enhance(id) {
   (state.extras[id] || []).forEach(([sel, html]) => app.querySelector(sel)?.insertAdjacentHTML("beforeend", html));
   // 8. Enrol notice after sign-up
   if (id === "courses-ai-content-creation" && state.pendingEnrol && state.user) state.pendingEnrol = false;
+  markPrices(); addPasswordToggles(app); app.querySelectorAll('form').forEach((f) => { if (f.querySelector('[name=message]') && f.querySelector('[name=email]')) addTurnstile(f); });
   // Who is signed in
   if (state.user === "student" && state.name !== "Ada Okafor") walkText(app, (n) => { if (n.nodeValue === "Ada Okafor") n.nodeValue = state.name; else if (n.nodeValue === "AO" && n.parentElement.closest("header")) n.nodeValue = initials(state.name); });
   if (id === "dashboard" && state.name !== "Ada Okafor") walkText(app, (n) => { n.nodeValue = n.nodeValue.replace("Welcome back, Ada", "Welcome, " + state.name.split(" ")[0]); });
@@ -237,6 +238,7 @@ function remember(id, sel, html) { (state.extras[id] ||= []).push([sel, html]); 
 function waitlist(dlg) {
   if (!dlg.dataset.fresh) dlg.dataset.fresh = dlg.innerHTML; else dlg.innerHTML = dlg.dataset.fresh;
   dlg.showModal();
+  addTurnstile(dlg.querySelector('form'));
   dlg.querySelector("#wl-name")?.focus();
   if (dlg.dataset.wired) return;
   dlg.dataset.wired = "1";
@@ -257,13 +259,13 @@ function waitlist(dlg) {
     const btn = f.querySelector('button[type="submit"]');
     if (btn.disabled) return;
     btn.disabled = true; btn.setAttribute("aria-busy", "true"); const label = btn.textContent; btn.textContent = "Joining…";
-    joinWaitlist({ name, email, course: f.querySelector('[name="course"]')?.value || "ai-content-creation" }, f.querySelector('[name="company"]')?.value)
+    joinWaitlist({ name, email, course: f.querySelector('[name="course"]')?.value || "ai-content-creation" }, f.querySelector('[name="company"]')?.value, f)
       .then(() => {
         f.outerHTML = `<div role="status"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="size-10 text-plum-600" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg><h2 id="wl-title" class="mt-3 text-2xl font-semibold">You're on the waitlist</h2><p class="mt-2 text-ink-soft">Thank you, ${esc(name.split(" ")[0])}. We'll notify you once enrolment opens.</p><div class="mt-6 flex flex-wrap gap-3"><button type="button" data-done class="${BTN} bg-plum-600 text-white hover:bg-plum-700 h-11 px-5 text-[15px]">Done</button></div></div>`;
       })
-      .catch(() => {
+      .catch((err) => {
         btn.disabled = false; btn.setAttribute("aria-busy", "false"); btn.textContent = label;
-        btn.insertAdjacentHTML("beforebegin", '<p data-err class="mt-2 text-sm text-red-700">Something went wrong. Please try again.</p>');
+        btn.insertAdjacentHTML("beforebegin", `<p data-err class="mt-2 text-sm text-red-700">${err.captcha ? "Please complete the security check first." : "Something went wrong. Please try again."}</p>`);
       });
   });
 }
@@ -440,9 +442,9 @@ document.addEventListener("submit", (e) => {
   if (has("message") && has("email")) {
     if (!val("name") || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val("email")) || !val("message")) { toast("Add your name, a valid email and your message."); return; }
     const btn = f.querySelector('button[type="submit"], button:not([type])'); if (btn?.disabled) return; if (btn) btn.disabled = true;
-    sendMessage({ name: val("name"), email: val("email"), subject: val("subject"), message: val("message") }, val("company"))
+    sendMessage({ name: val("name"), email: val("email"), subject: val("subject"), message: val("message") }, val("company"), f)
       .then(() => { f.outerHTML = '<p role="status" class="rounded-2xl px-4 py-3 text-sm bg-emerald-50 text-emerald-800">Message sent. Faith will reply by email.</p>'; })
-      .catch(() => { if (btn) btn.disabled = false; toast("Your message didn't send. Please try again."); });
+      .catch((err) => { if (btn) btn.disabled = false; toast(err.captcha ? "Please complete the security check first." : "Your message didn't send. Please try again."); });
     return;
   }
   if (!isAdminPage(id) && (has("visibility") || f.querySelector('input[type="file"][multiple]'))) {
@@ -461,7 +463,56 @@ document.addEventListener("submit", (e) => {
 
 });
 
-const SB_URL = "https://zdehymmntkmaytvbqaqb.supabase.co", SB_KEY = "sb_publishable_MVeql8FhwQ-1hD7lE-l7vw_5tdSWpAZ";
+const SB_URL = "https://zdehymmntkmaytvbqaqb.supabase.co", SB_KEY = "sb_publishable_MVeql8FhwQ-1hD7lE-l7vw_5tdSWpAZ", TS_KEY = "";
+// ---- Show / hide password ----
+const EYE = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>';
+function addPasswordToggles(root) {
+  root.querySelectorAll('input[type="password"]:not([data-eye])').forEach((inp) => {
+    inp.dataset.eye = "1";
+    const wrap = document.createElement("div"); wrap.style.position = "relative";
+    inp.parentNode.insertBefore(wrap, inp); wrap.append(inp); inp.style.paddingRight = "3.25rem";
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("aria-label", "Show password"); b.setAttribute("aria-pressed", "false"); b.innerHTML = EYE;
+    b.className = "rounded-full text-ink-soft hover:bg-mist";
+    Object.assign(b.style, { position: "absolute", right: "6px", top: "50%", transform: "translateY(-50%)", width: "40px", height: "40px", display: "grid", placeItems: "center", border: "0", background: "transparent", cursor: "pointer" });
+    b.addEventListener("click", () => {
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      b.innerHTML = show ? EYE_OFF : EYE;
+      b.setAttribute("aria-label", show ? "Hide password" : "Show password"); b.setAttribute("aria-pressed", String(show));
+      inp.focus();
+    });
+    wrap.append(b);
+  });
+}
+
+// ---- Cloudflare Turnstile (only switches on once TS_KEY is set) ----
+let tsReady = null;
+function loadTurnstile() {
+  if (!TS_KEY) return Promise.resolve(null);
+  return (tsReady ||= new Promise((res) => {
+    window.fcaTsLoaded = () => res(window.turnstile);
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=fcaTsLoaded";
+    s.async = true; s.onerror = () => res(null);
+    document.head.append(s);
+  }));
+}
+function addTurnstile(form) {
+  if (!TS_KEY || !form || form.querySelector("[data-ts]")) return;
+  const box = document.createElement("div"); box.dataset.ts = "1"; box.style.marginTop = "12px"; box.style.minHeight = "65px";
+  const btn = form.querySelector('button[type="submit"]') || [...form.querySelectorAll("button")].pop();
+  btn ? btn.before(box) : form.append(box);
+  loadTurnstile().then((ts) => { if (ts && box.isConnected) form.dataset.tsId = ts.render(box, { sitekey: TS_KEY, size: "flexible", theme: "light" }); });
+}
+function turnstileToken(form) {
+  if (!TS_KEY) return null;
+  const t = form?.dataset.tsId && window.turnstile ? window.turnstile.getResponse(form.dataset.tsId) : "";
+  if (!t) { const e = new Error("captcha"); e.captcha = true; throw e; }
+  return t;
+}
+function resetTurnstile(form) { if (form?.dataset.tsId && window.turnstile) try { window.turnstile.reset(form.dataset.tsId); } catch {} }
 // ---- Supabase: waitlist, contact messages and Faith's admin login ----
 const SB = {
   async req(path, opts = {}) {
@@ -476,8 +527,16 @@ const SB = {
   },
 };
 
-async function joinWaitlist(row, trap) {
+async function viaFunction(body, form) {
+  const token = turnstileToken(form);
+  try { await SB.req("/functions/v1/fca-forms", { method: "POST", body: { ...body, token } }); }
+  catch (e) { if (e.status === 403) { const c = new Error("captcha"); c.captcha = true; throw c; } throw e; }
+  finally { resetTurnstile(form); }
+}
+
+async function joinWaitlist(row, trap, form) {
   if (trap) return; // hidden spam trap was filled in by a bot
+  if (TS_KEY) return viaFunction({ type: "waitlist", ...row }, form);
   try {
     await SB.req("/rest/v1/waitlist", { method: "POST", body: { name: row.name.slice(0, 120), email: row.email.toLowerCase().slice(0, 200), course: row.course }, headers: { Prefer: "return=minimal" } });
   } catch (e) {
@@ -486,8 +545,9 @@ async function joinWaitlist(row, trap) {
   }
 }
 
-async function sendMessage(row, trap) {
+async function sendMessage(row, trap, form) {
   if (trap) return;
+  if (TS_KEY) return viaFunction({ type: "contact", ...row }, form);
   await SB.req("/rest/v1/messages", { method: "POST", body: { name: row.name.slice(0, 120), email: row.email.toLowerCase().slice(0, 200), subject: (row.subject || "").slice(0, 200), message: row.message.slice(0, 5000) }, headers: { Prefer: "return=minimal" } });
 }
 
@@ -504,14 +564,17 @@ function adminSignOut(msg) {
 async function adminLogin(f) {
   const email = (f.querySelector('[name="email"]').value || "").trim(), password = f.querySelector('[name="password"]').value || "";
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
-  const btn = f.querySelector('button[type="submit"]'); btn.disabled = true; btn.textContent = "Logging in…";
+  const btn = f.querySelector('button[type="submit"]');
+  let captcha = null;
+  try { captcha = turnstileToken(f); } catch { btn.insertAdjacentHTML("beforebegin", '<p data-err class="text-sm text-red-700">Please complete the security check first.</p>'); return; }
+  btn.disabled = true; btn.textContent = "Logging in…";
   try {
-    const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } });
+    const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: captcha ? { email, password, gotrue_meta_security: { captcha_token: captcha } } : { email, password } });
     sessionStorage.setItem("fca-admin-token", d.access_token);
     sessionStorage.setItem("fca-admin-exp", String(Date.now() + (d.expires_in - 60) * 1000));
     if (location.hash === "#admin") render(); else location.hash = "admin";
   } catch (e) {
-    btn.disabled = false; btn.textContent = "Log in";
+    btn.disabled = false; btn.textContent = "Log in"; resetTurnstile(f);
     btn.insertAdjacentHTML("beforebegin", '<p data-err class="text-sm text-red-700">That email and password didn\'t match. Please try again.</p>');
   }
 }
@@ -531,6 +594,7 @@ async function renderAdmin() {
     f.querySelector('a[href="/forgot-password"]')?.remove();
     main.querySelector('a[href^="/signup"]')?.closest("p")?.remove();
     enhance("login");
+    addPasswordToggles(f); addTurnstile(f);
     window.scrollTo(0, 0);
     return;
   }
@@ -598,6 +662,87 @@ document.addEventListener("click", async (e) => {
     toast("That didn't work. Please try again.");
   }
 }, true);
+// ---- Prices in the visitor's own currency ----
+// Normal price US$50, early waitlist price US$30.
+const PRICE_USD = { normal: 50, early: 30 };
+const EURO = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
+const CURRENCY_OF = Object.assign(Object.fromEntries(EURO.map((c) => [c, "EUR"])), {
+  US: "USD", NG: "NGN", GH: "GHS", KE: "KES", ZA: "ZAR", UG: "UGX", TZ: "TZS", RW: "RWF", EG: "EGP", MA: "MAD",
+  CM: "XAF", GA: "XAF", CG: "XAF", TD: "XAF", CF: "XAF", GQ: "XAF", SN: "XOF", CI: "XOF", BJ: "XOF", TG: "XOF", BF: "XOF", ML: "XOF", NE: "XOF",
+  ET: "ETB", ZM: "ZMW", ZW: "USD", BW: "BWP", NA: "NAD", MW: "MWK", SL: "SLE", LR: "LRD", GM: "GMD", DZ: "DZD", TN: "TND",
+  GB: "GBP", CA: "CAD", AU: "AUD", NZ: "NZD", IE: "EUR", CH: "CHF", SE: "SEK", NO: "NOK", DK: "DKK", PL: "PLN", CZ: "CZK", HU: "HUF", RO: "RON", BG: "BGN", TR: "TRY", UA: "UAH",
+  AE: "AED", SA: "SAR", QA: "QAR", KW: "KWD", BH: "BHD", OM: "OMR", IL: "ILS", JO: "JOD",
+  IN: "INR", PK: "PKR", BD: "BDT", LK: "LKR", NP: "NPR", CN: "CNY", HK: "HKD", TW: "TWD", JP: "JPY", KR: "KRW", SG: "SGD", MY: "MYR", ID: "IDR", PH: "PHP", TH: "THB", VN: "VND",
+  BR: "BRL", MX: "MXN", AR: "ARS", CL: "CLP", CO: "COP", PE: "PEN", JM: "JMD", TT: "TTD", BS: "BSD", BB: "BBD", DO: "DOP", EC: "USD", PA: "USD", SV: "USD",
+});
+// Rough rates per US$1, used only if live rates can't load.
+const FALLBACK_RATES = { USD: 1, NGN: 1500, GHS: 12, KES: 129, ZAR: 17.5, EUR: 0.86, GBP: 0.75, CAD: 1.38, AUD: 1.52, INR: 88, AED: 3.67, XOF: 565, XAF: 565 };
+const TZ_COUNTRY = { "Africa/Lagos": "NG", "Africa/Accra": "GH", "Africa/Nairobi": "KE", "Africa/Johannesburg": "ZA", "Africa/Kampala": "UG", "Africa/Cairo": "EG", "Europe/London": "GB", "Europe/Dublin": "IE", "Asia/Kolkata": "IN", "Asia/Dubai": "AE" };
+
+const PRICE = { currency: "USD", rate: 1 };
+
+function guessCountry() {
+  for (const l of navigator.languages || [navigator.language]) { const m = /[-_]([A-Za-z]{2})$/.exec(l || ""); if (m && CURRENCY_OF[m[1].toUpperCase()]) return m[1].toUpperCase(); }
+  try { return TZ_COUNTRY[Intl.DateTimeFormat().resolvedOptions().timeZone] || null; } catch { return null; }
+}
+const withTimeout = (url, ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return fetch(url, { signal: c.signal }).then((r) => { clearTimeout(t); if (!r.ok) throw new Error(); return r.json(); }); };
+
+async function loadLocalPrice() {
+  try {
+    const saved = JSON.parse(localStorage.getItem("fca-price") || "null");
+    if (saved && Date.now() - saved.at < 12 * 3600e3) { Object.assign(PRICE, saved); fillPrices(); return; }
+  } catch {}
+  let country = null;
+  try { country = (await withTimeout("https://api.country.is/", 2500)).country; } catch {}
+  if (!country || !CURRENCY_OF[country]) country = guessCountry();
+  const currency = CURRENCY_OF[country] || "USD";
+  let rate = FALLBACK_RATES[currency] || null;
+  if (currency !== "USD") {
+    try { const d = await withTimeout("https://open.er-api.com/v6/latest/USD", 3500); if (d.rates && d.rates[currency]) rate = d.rates[currency]; } catch {}
+  }
+  if (!rate) return; // unknown currency and no live rate: stay in US dollars
+  Object.assign(PRICE, { currency, rate });
+  try { localStorage.setItem("fca-price", JSON.stringify({ currency, rate, at: Date.now() })); } catch {}
+  fillPrices();
+}
+
+function money(usd, currency, rate) {
+  let v = usd * rate;
+  if (currency !== "USD") { const step = v >= 100 ? Math.pow(10, Math.floor(Math.log10(v)) - 1) : 1; v = Math.round(v / step) * step; }
+  try { return new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol", maximumFractionDigits: 0 }).format(v); }
+  catch { return currency + " " + Math.round(v).toLocaleString(); }
+}
+
+function fillPrices() {
+  const { currency, rate } = PRICE;
+  document.querySelectorAll("[data-price]").forEach((el) => {
+    const local = `<s class="font-normal opacity-60" aria-label="Normal price ${money(PRICE_USD.normal, currency, rate)}">${money(PRICE_USD.normal, currency, rate)}</s> ${money(PRICE_USD.early, currency, rate)}`;
+    const usd = currency === "USD" ? "" : ` (about US$${PRICE_USD.early})`;
+    el.innerHTML = el.dataset.price === "block"
+      ? `${local}<span class="mt-1 block text-xs font-medium opacity-80">Early waitlist price${usd}</span>`
+      : `${local}${usd}`;
+  });
+}
+
+function markPrices() {
+  walkText(app, (n) => {
+    if (!n.nodeValue.includes("₦35,000")) return;
+    const p = n.parentElement;
+    if (p.textContent.trim() === "₦35,000") {
+      const alone = p.parentElement.textContent.trim() === "₦35,000" || p.parentElement.children.length > 1;
+      p.dataset.price = alone ? "block" : "inline"; p.textContent = "";
+      if (!alone && p.previousSibling?.nodeType === 3) p.previousSibling.nodeValue = p.previousSibling.nodeValue.replace("Join the waitlist now. ", "Join the waitlist now to get the early price: ");
+      return;
+    }
+    const parts = n.nodeValue.split("₦35,000");
+    const frag = document.createDocumentFragment();
+    parts.forEach((t, i) => { frag.append(t); if (i < parts.length - 1) { const s = document.createElement("span"); s.dataset.price = "inline"; frag.append(s); } });
+    n.replaceWith(frag);
+  });
+  walkText(app, (n) => { if (n.nodeValue.includes("Pay once in naira")) n.nodeValue = n.nodeValue.replace("Pay once in naira", "Pay once in your own currency"); });
+  fillPrices();
+}
+loadLocalPrice();
 
 window.addEventListener("hashchange", render);
 setUser(null);
