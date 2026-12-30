@@ -817,6 +817,51 @@ async function adminLogin(f) {
 const fmtDate = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 const courseName = (c) => (c === "ai-content-creation" ? "AI Content Creation" : c || "");
 
+// ---- Admin: add someone to the waitlist by hand ----
+async function adminAddPerson(row) {
+  const save = (b) => SB.req("/rest/v1/waitlist", { method: "POST", auth: true, body: b, headers: { Prefer: "return=minimal" } });
+  const { phone, ...rest } = row;
+  if (!phone) return save(rest);
+  await save(row);
+}
+function addPersonForm(main) {
+  const bar = main.querySelector('a[href="/api/admin/waitlist-csv"]').parentElement;
+  bar.insertAdjacentHTML("afterbegin", `<button type="button" data-add-open aria-expanded="false" aria-controls="add-person" class="${BTN} bg-apricot-400 text-ink hover:bg-apricot-500 h-9 px-4 text-sm">+ Add person</button>`);
+  bar.insertAdjacentHTML("afterend", `<section id="add-person" hidden aria-labelledby="add-title" class="mb-6 rounded-[1.25rem] border border-line p-5"><h2 id="add-title" class="text-2xl font-semibold">Add someone yourself</h2><p class="mt-2 text-ink-soft">For people who couldn't join on the website. They won't get an email about it.</p><form novalidate autocomplete="off"><div class="grid gap-4 md:grid-cols-3"><div><label for="add-name" class="label mt-4">Name</label><input id="add-name" class="field" autocomplete="off" maxlength="120" required></div><div><label for="add-email" class="label mt-4">Email address</label><input id="add-email" type="email" inputmode="email" class="field" autocomplete="off" maxlength="200" required></div><div><label for="add-phone" class="label mt-4">Phone number (optional)</label><input id="add-phone" type="tel" inputmode="tel" class="field" autocomplete="off" placeholder="+234 803 123 4567"></div></div><div class="mt-5 flex flex-wrap gap-2"><button type="submit" class="${BTN} bg-plum-600 text-white hover:bg-plum-700 h-11 px-5 text-[15px]">Add to waitlist</button><button type="button" data-add-cancel class="${BTN} border-[1.5px] border-line bg-white text-ink hover:bg-mist h-11 px-5 text-[15px]">Cancel</button></div></form></section>`);
+  const open = bar.querySelector("[data-add-open]"), box = main.querySelector("#add-person"), f = box.querySelector("form");
+  const show = (on) => { box.hidden = !on; open.setAttribute("aria-expanded", String(on)); if (on) f.querySelector("#add-name").focus(); else { f.reset(); clear(); open.focus(); } };
+  const clear = () => f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  open.addEventListener("click", () => show(box.hidden));
+  f.querySelector("[data-add-cancel]").addEventListener("click", () => show(false));
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const btn = f.querySelector('button[type="submit"]');
+    if (btn.disabled) return;
+    clear();
+    const val = (id) => f.querySelector(id).value.trim();
+    const name = val("#add-name"), email = val("#add-email").toLowerCase(), typed = val("#add-phone"), phone = typed ? cleanPhone(typed) : "";
+    const err = (id, msg) => f.querySelector(id).insertAdjacentHTML("afterend", `<p data-err role="alert" class="mt-1 text-xs text-red-700">${msg}</p>`);
+    if (name.length < 2) err("#add-name", "Enter their name");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) err("#add-email", "Enter a valid email address");
+    if (typed && !phone) err("#add-phone", "Enter the full number with its country code, or leave this empty");
+    if (f.querySelector("[data-err]")) return;
+    btn.disabled = true; btn.textContent = "Adding…";
+    try {
+      await adminAddPerson({ name, email, phone, course: "ai-content-creation" });
+      if (location.hash === "#admin") await renderAdmin();
+      toast(`${name} is on the waitlist.`);
+    } catch (e) {
+      btn.disabled = false; btn.textContent = "Add to waitlist";
+      if (e.code === "23505") return err("#add-email", "This email is already on your waitlist");
+      if (e.status === 401 && e.code !== "42501") return adminSignOut("Please log in again.");
+      const msg = e.code === "42501" ? "Supabase isn't letting the admin add people yet. Run the add-person SQL in Supabase, then try again."
+        : e.code === "PGRST204" ? "Your database has no place for phone numbers yet. Leave the phone empty, or run the phone number SQL first."
+        : "That didn't save. Check your internet and try again.";
+      btn.parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-4 text-sm text-red-700">${msg}</p>`);
+    }
+  });
+}
+
 async function renderAdmin() {
   if (location.hash !== "#admin") { history.replaceState(null, "", "#admin"); }
   if (!adminSignedIn()) {
@@ -840,10 +885,11 @@ async function renderAdmin() {
   app.querySelector('header a[href="/dashboard"]')?.remove();
   app.querySelectorAll('header a[href="/"]').forEach((a) => { a.setAttribute("href", "#home"); a.removeAttribute("target"); });
   const main = app.querySelector("main");
-  main.querySelector("h1").nextElementSibling.textContent = "Everyone who joined the waitlist from the website.";
+  main.querySelector("h1").nextElementSibling.textContent = "Everyone who joined the waitlist from the website, plus anyone you add yourself.";
   const tiles = main.querySelectorAll(".grid.sm\\:grid-cols-3 > div");
   tiles[2]?.remove();
   main.querySelector(".grid.sm\\:grid-cols-3")?.classList.replace("sm:grid-cols-3", "sm:grid-cols-2");
+  addPersonForm(main);
   const tbody = main.querySelector("tbody");
   tbody.innerHTML = '<tr class="border-t border-line"><td colspan="6" class="px-4 py-6 text-center text-ink-soft">Loading…</td></tr>';
   main.insertAdjacentHTML("beforeend", `<section id="admin-messages" class="mt-12"><h2 class="text-2xl font-semibold">Messages</h2><p class="mt-2 text-ink-soft">Sent from the Contact page. Click an email to reply.</p><ul data-msgs class="mt-5 space-y-3"><li class="text-ink-soft">Loading…</li></ul></section>`);
