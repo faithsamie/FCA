@@ -176,6 +176,47 @@ button.fca-learn{cursor:pointer}
 @media (min-width:640px) and (min-height:700px){.fca-bar~footer{padding-bottom:0}}
 @media (min-width:1100px){.fca-clips .fca-reel li{width:155px}}
 </style>
+<style id="fca-student">
+.st-sheet{min-height:calc(100vh - 3rem)}
+.st-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;padding-block:1rem}
+.st-nav{display:flex;gap:.25rem;margin-inline:-.75rem}
+.st-nav a{display:inline-flex;align-items:center;min-height:44px}
+.st-main{max-width:1180px;margin-inline:auto}
+.st-narrow{max-width:520px}
+.st-next{max-width:720px}
+.st-bar{height:10px;border-radius:99px;background:#ebe5f5;overflow:hidden}
+.st-bar i{display:block;height:100%;border-radius:99px;background:#f2b15c}
+.st-sum{display:flex;align-items:center;gap:1rem;padding:1rem 1.25rem;min-height:56px;cursor:pointer;list-style:none;border-radius:1.25rem}
+.st-sum::-webkit-details-marker{display:none}
+.st-num{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;font-size:14px;font-weight:600}
+.st-grow{flex:1;min-width:0}
+.st-chev{flex:none;width:9px;height:9px;margin-right:4px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.6}
+details[open]>.st-sum .st-chev{transform:rotate(225deg)}
+.st-list,.st-all{padding:.5rem}
+.st-row{display:flex;align-items:flex-start;gap:.75rem;padding:.7rem .75rem;border-radius:1rem;font-size:15px;line-height:1.45}
+.st-ico{flex:none;width:20px;height:20px;margin-top:1px}
+.st-soon{flex:none;align-self:center;padding:.1rem .6rem;border-radius:99px;background:var(--color-mist);color:var(--color-ink-soft);font-size:12px;font-weight:500}
+.st-live{background:#ecfdf5;color:#065f46}
+.st-mod{padding:.75rem .75rem .25rem}
+.st-video{position:relative;display:grid;place-content:center;justify-items:center;gap:1rem;aspect-ratio:16/9;border-radius:1.25rem;overflow:hidden;color:#f5f2fa;text-align:center;padding:1rem}
+.st-video iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.st-notes{white-space:pre-line;overflow-wrap:anywhere}
+.st-pn{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem}
+.st-side{margin-top:2.5rem}
+@media (min-width:1024px){.st-lesson{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:2.5rem;align-items:start}.st-side{margin-top:0}.st-all{max-height:70vh;overflow:auto}}
+.st-two{display:grid;gap:0 1rem}
+@media (min-width:768px){.st-two{grid-template-columns:1fr 1fr}}
+.st-pad{padding:1.25rem}
+.st-person{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1rem}
+.st-person .st-grow{flex:1 1 240px}
+.st-acts{display:flex;flex-wrap:wrap;gap:.25rem;margin-left:-1rem}
+.st-break{overflow-wrap:anywhere}
+.st-msg{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px}
+.st-check{display:flex;align-items:center;gap:.75rem;min-height:44px;font-weight:500;cursor:pointer}
+.st-check input{width:22px;height:22px;accent-color:#6b5a99}
+[data-mode=dark] .st-bar{background:#3a3058}
+[data-mode=dark] .st-live{background:#143329;color:#8fe3c0}
+</style>
 </head>
 <body class="min-h-full">
 <div id="app"><p class="demo-loading">Loading Faith Creates Academy…</p></div>
@@ -297,8 +338,11 @@ function go(id) { if (location.hash.slice(1) === id) render(); else location.has
 
 async function render() {
   let id = location.hash.slice(1) || "home";
+  if (id === "admin-students" || id === "admin-lessons") { if (!adminSignedIn()) return renderAdmin(); return id === "admin-students" ? renderAdminStudents() : renderAdminLessons(); }
+  if (id === "login") return Stu.read() ? go("learn") : renderLogin();
+  if (id === "learn" || id === "account" || /^learn-m\d\dl\d\d$/.test(id)) return renderStudent(id);
   if (!PAGES.has(id)) id = "home";
-  if (id === "admin" || id === "admin-waitlist" || id === "login") return renderAdmin();
+  if (id === "admin" || id === "admin-waitlist") return renderAdmin();
   const lesson = lessonOf(id);
   // Access rules, like the real site
   if (isAdminPage(id) && state.user !== "admin") { state.pendingNext = id; toast(state.user ? "Only Faith can open the admin. Switch to “Faith (admin)” above." : "Log in as Faith to open the admin."); return go("login"); }
@@ -375,14 +419,15 @@ function enhance(id) {
     if (!href.startsWith("/")) return;
     const target = rid(href);
     const frag = href.split("#")[1];
-    if (/^(login|signup|dashboard)$/.test(target)) { a.setAttribute("href", "#join"); }
+    if (target === "login") { a.setAttribute("href", Stu.read() ? "#learn" : "#login"); if (Stu.read()) a.textContent = "My lessons"; }
+    else if (/^(signup|dashboard)$/.test(target)) { a.setAttribute("href", "#join"); }
     else if (PAGES.has(target)) { a.setAttribute("href", "#" + target); if (frag) a.dataset.anchor = frag; }
     else { a.setAttribute("href", "#" + id); a.dataset.missing = "1"; }
   });
   // 2. Header login link
   app.querySelectorAll("a").forEach((a) => {
     const t = a.textContent.trim();
-    if (t === "My dashboard" || t === "Log in") { a.textContent = "Join the waitlist"; a.setAttribute("href", "#join"); return; }
+    if (t === "My dashboard" || t === "Log in") { const inn = !!Stu.read(); a.textContent = inn ? "My lessons" : "Join the waitlist"; a.setAttribute("href", inn ? "#learn" : "#join"); return; }
     if (false) {
       const admin = state.user === "admin";
       a.textContent = state.user ? (admin ? "Admin" : "My dashboard") : "Log in";
@@ -525,8 +570,8 @@ document.addEventListener("click", (e) => {
     const header = btn.closest("header"); const open = header.querySelector("#mobile-nav");
     if (open) { open.remove(); btn.setAttribute("aria-expanded", "false"); return; }
     const links = [["courses", "Courses"], ["about", "About"], ["blog", "Resources"], ["contact", "Contact Faith"]];
-    const auth = state.user ? (state.user === "admin" ? ["admin", "Admin"] : ["dashboard", "My dashboard"]) : ["join", "Join the waitlist"];
-    header.insertAdjacentHTML("beforeend", `<nav id="mobile-nav" aria-label="Mobile" class="border-t border-line px-5 pb-6 pt-3 lg:hidden"><ul class="flex flex-col gap-1 text-lg">${links.map(([h, t]) => `<li><a href="#${h}" class="block rounded-2xl px-3 py-3 hover:bg-mist">${t}</a></li>`).join("")}<li><a href="#${auth[0]}" class="mt-2 block rounded-full bg-plum-600 px-5 py-3 text-center font-medium text-white">${auth[1]}</a></li></ul></nav>`);
+    const auth = state.user ? (state.user === "admin" ? ["admin", "Admin"] : ["dashboard", "My dashboard"]) : Stu.read() ? ["learn", "My lessons"] : ["join", "Join the waitlist"];
+    header.insertAdjacentHTML("beforeend", `<nav id="mobile-nav" aria-label="Mobile" class="border-t border-line px-5 pb-6 pt-3 lg:hidden"><ul class="flex flex-col gap-1 text-lg">${links.map(([h, t]) => `<li><a href="#${h}" class="block rounded-2xl px-3 py-3 hover:bg-mist">${t}</a></li>`).join("")}<li><a href="#${auth[0]}" class="mt-2 block rounded-full bg-plum-600 px-5 py-3 text-center font-medium text-white">${auth[1]}</a></li>${Stu.read() ? "" : `<li><a href="#login" class="mt-2 block rounded-full px-5 py-3 text-center hover:bg-mist">Student login</a></li>`}</ul></nav>`);
     btn.setAttribute("aria-expanded", "true");
     return;
   }
@@ -727,7 +772,8 @@ const SB = {
   async req(path, opts = {}) {
     const headers = { apikey: SB_KEY, "Content-Type": "application/json", ...(opts.headers || {}) };
     const tok = sessionStorage.getItem("fca-admin-token");
-    if (opts.auth && tok) headers.Authorization = "Bearer " + tok;
+    if (opts.token) headers.Authorization = "Bearer " + opts.token;
+    else if (opts.auth && tok) headers.Authorization = "Bearer " + tok;
     const r = await fetch(SB_URL + path, { method: opts.method || "GET", headers, body: opts.body ? JSON.stringify(opts.body) : undefined });
     const text = await r.text();
     let data = null; try { data = text ? JSON.parse(text) : null; } catch {}
@@ -805,6 +851,9 @@ async function adminLogin(f) {
   btn.disabled = true; btn.textContent = "Logging in…";
   try {
     const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: captcha ? { email, password, gotrue_meta_security: { captcha_token: captcha } } : { email, password } });
+    let admin = true;
+    try { admin = (await SB.req("/rest/v1/rpc/is_admin", { method: "POST", body: {}, token: d.access_token })) === true; } catch (e) { if (e.status !== 404) throw e; } // 404: student area SQL not run yet
+    if (!admin) { Stu.data = null; Stu.save(d); return go("learn"); }
     sessionStorage.setItem("fca-admin-token", d.access_token);
     sessionStorage.setItem("fca-admin-exp", String(Date.now() + (d.expires_in - 60) * 1000));
     if (location.hash === "#admin") render(); else location.hash = "admin";
@@ -863,7 +912,7 @@ function addPersonForm(main) {
 }
 
 async function renderAdmin() {
-  if (location.hash !== "#admin") { history.replaceState(null, "", "#admin"); }
+  if (location.hash !== "#admin") history.replaceState(null, "", "#admin");
   if (!adminSignedIn()) {
     app.innerHTML = EMBEDDED_PAGES["login"];
     const main = app.querySelector("main");
@@ -879,9 +928,8 @@ async function renderAdmin() {
     return;
   }
   app.innerHTML = EMBEDDED_PAGES["admin-waitlist"];
-  // Only the waitlist works on this site for now, so keep the admin menu to that.
   const nav = app.querySelector('nav[aria-label="Admin"]');
-  if (nav) nav.innerHTML = `<div class="shrink-0"><p class="px-3 text-xs font-semibold text-ink-soft">Admin</p><ul class="mt-1 flex gap-1 lg:flex-col"><li><a aria-current="page" class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] bg-plum-600 text-white" href="#admin">Waitlist</a></li><li><a class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist" href="#admin-messages" data-scroll-msgs="1">Messages</a></li><li><button type="button" data-logout class="w-full text-left whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist">Log out</button></li></ul></div>`;
+  if (nav) nav.innerHTML = adminNav("admin");
   app.querySelector('header a[href="/dashboard"]')?.remove();
   app.querySelectorAll('header a[href="/"]').forEach((a) => { a.setAttribute("href", "#home"); a.removeAttribute("target"); });
   const main = app.querySelector("main");
@@ -910,7 +958,7 @@ async function renderAdmin() {
   const nums = main.querySelectorAll(".grid.sm\\:grid-cols-2 > div .text-3xl");
   if (nums[0]) nums[0].textContent = rows.length;
   if (nums[1]) nums[1].textContent = rows.filter((r) => new Date(r.created_at) > weekAgo).length;
-  tbody.innerHTML = rows.length ? rows.map((r) => `<tr class="border-t border-line"><td class="px-4 py-3 font-medium">${esc(r.name)}</td><td class="px-4 py-3"><a href="mailto:${encodeURIComponent(r.email)}" class="underline">${esc(r.email)}</a></td><td class="whitespace-nowrap px-4 py-3">${r.phone ? `<a href="tel:${esc(r.phone)}" class="underline">${esc(showPhone(r.phone))}</a>` : '<span class="text-ink-soft">None</span>'}</td><td class="hidden px-4 py-3 md:table-cell">${esc(courseName(r.course))}</td><td class="whitespace-nowrap px-4 py-3 text-ink-soft">${fmtDate(r.created_at)}</td><td class="px-4 py-3 text-right"><button type="button" data-remove="${esc(r.id)}" class="rounded-full px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">Remove</button></td></tr>`).join("")
+  tbody.innerHTML = rows.length ? rows.map((r) => `<tr class="border-t border-line"><td class="px-4 py-3 font-medium">${esc(r.name)}</td><td class="px-4 py-3"><a href="mailto:${encodeURIComponent(r.email)}" class="underline">${esc(r.email)}</a></td><td class="whitespace-nowrap px-4 py-3">${r.phone ? `<a href="tel:${esc(r.phone)}" class="underline">${esc(showPhone(r.phone))}</a>` : '<span class="text-ink-soft">None</span>'}</td><td class="hidden px-4 py-3 md:table-cell">${esc(courseName(r.course))}</td><td class="whitespace-nowrap px-4 py-3 text-ink-soft">${fmtDate(r.created_at)}</td><td class="whitespace-nowrap px-4 py-3 text-right"><button type="button" data-enrol="${esc(r.email)}" data-name="${esc(r.name)}" class="rounded-full px-3 py-1.5 text-sm font-medium text-plum-700 hover:bg-mist">Make student</button><button type="button" data-remove="${esc(r.id)}" class="rounded-full px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">Remove</button></td></tr>`).join("")
     : '<tr class="border-t border-line"><td colspan="6" class="px-4 py-6 text-center text-ink-soft">No one has joined yet. Share your link to get the first sign-ups.</td></tr>';
   // CSV + email everyone
   const csv = "Name,Email,Phone,Course,Joined\n" + rows.map((r) => [r.name, r.email, showPhone(r.phone), courseName(r.course), fmtDate(r.created_at)].map((v, i) => '"' + String(v).replace(/"/g, '""').replace(i === 2 ? /^([=\-@])/ : /^([=+\-@])/, "'$1") + '"').join(",")).join("\n");
@@ -921,12 +969,13 @@ async function renderAdmin() {
   const ul = main.querySelector("[data-msgs]");
   ul.innerHTML = msgs.length ? msgs.map((m) => `<li class="rounded-[1.25rem] border border-line p-5"><div class="flex flex-wrap items-baseline justify-between gap-2"><p class="font-semibold">${esc(m.name)} <a class="ml-1 font-normal text-plum-700 underline" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("Re: " + (m.subject || "your message"))}">${esc(m.email)}</a></p><span class="text-sm text-ink-soft">${fmtDate(m.created_at)}</span></div>${m.subject ? `<p class="mt-2 font-medium">${esc(m.subject)}</p>` : ""}<p class="mt-1 whitespace-pre-line text-ink-soft">${esc(m.message)}</p></li>`).join("")
     : '<li class="text-ink-soft">No messages yet.</li>';
+  if (state.toMsgs) { state.toMsgs = false; document.getElementById("admin-messages")?.scrollIntoView(); }
 }
 
 document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-logout]")) { adminSignOut("You've logged out."); return; }
   const m = e.target.closest("[data-scroll-msgs]");
-  if (m) { e.preventDefault(); e.stopImmediatePropagation(); document.getElementById("admin-messages")?.scrollIntoView({ behavior: "smooth" }); return; }
+  if (m) { e.preventDefault(); e.stopImmediatePropagation(); const box = document.getElementById("admin-messages"); if (box) box.scrollIntoView({ behavior: "smooth" }); else { state.toMsgs = true; go("admin"); } return; }
   const rm = e.target.closest("[data-remove]");
   if (!rm) return;
   const name = rm.closest("tr").querySelector("td").textContent;
@@ -1024,6 +1073,335 @@ function markPrices() {
   fillPrices();
 }
 loadLocalPrice();
+
+// ---- Student area: login, lessons and progress ----
+const STU_KEY = "fca-student";
+const BTN_MAIN = `${BTN} bg-apricot-400 text-ink hover:bg-apricot-500 h-11 px-5 text-[15px]`;
+const BTN_PLUM = `${BTN} bg-plum-600 text-white hover:bg-plum-700 h-11 px-5 text-[15px]`;
+const BTN_LINE = `${BTN} border-[1.5px] border-line bg-white text-ink hover:bg-mist h-11 px-5 text-[15px]`;
+const FAITH_WA = "https://wa.me/2347087030019";
+const Stu = {
+  data: null, // { me, modules, lessons, done } for the signed-in student
+  read() { try { return JSON.parse(localStorage.getItem(STU_KEY) || "null"); } catch { return null; } },
+  save(d) { try { localStorage.setItem(STU_KEY, JSON.stringify({ access: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in - 60) * 1000, id: d.user.id })); } catch {} },
+  clear() { this.data = null; try { localStorage.removeItem(STU_KEY); } catch {} },
+  // Logins last an hour and renew themselves, so students stay signed in.
+  async token() {
+    const s = this.read();
+    if (!s) throw Object.assign(new Error("login"), { status: 401 });
+    if (Date.now() < s.exp) return s.access;
+    this.renewing ||= SB.req("/auth/v1/token?grant_type=refresh_token", { method: "POST", body: { refresh_token: s.refresh } })
+      .then((d) => { this.save(d); return d.access_token; })
+      .catch((e) => { if (e.status >= 400 && e.status < 500 && e.status !== 429) e.status = 401; throw e; })
+      .finally(() => { this.renewing = null; });
+    return this.renewing;
+  },
+  async req(path, opts = {}) { return SB.req(path, { ...opts, token: await this.token() }); },
+  async loadAll() {
+    const id = this.read()?.id;
+    const [me, modules, lessons, done] = await Promise.all([
+      this.req("/rest/v1/students?select=name,email,active&user_id=eq." + encodeURIComponent(id || "")),
+      this.req("/rest/v1/modules?select=number,title&order=number"),
+      this.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position"),
+      this.req("/rest/v1/progress?select=lesson_id"),
+    ]);
+    this.data = { me: me[0] || null, modules, lessons, done: new Set(done.map((d) => d.lesson_id)) };
+    return this.data;
+  },
+};
+const lessonTag = (l) => `Module ${l.module} · Lesson ${l.position}`;
+const LOGO = () => { const d = document.createElement("div"); d.innerHTML = EMBEDDED_PAGES["login"]; const a = d.querySelector('a[aria-label="Faith Creates Academy home"]'); a.setAttribute("href", "#home"); return a.outerHTML; };
+const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="st-ico text-ink-soft" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
+const DONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="st-ico text-emerald-600" role="img" aria-label="Completed"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
+const TODO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="st-ico text-plum-400" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>';
+
+function studentShell(body) {
+  app.innerHTML = `<div class="sm:p-4 lg:p-6"><div class="sheet st-sheet overflow-clip"><header class="st-head border-b border-line px-5 sm:px-8">${LOGO()}<nav aria-label="Student" class="st-nav"><a href="#learn" class="rounded-full px-3 py-2 text-[15px] hover:bg-mist">My lessons</a><a href="#account" class="rounded-full px-3 py-2 text-[15px] hover:bg-mist">Account</a></nav></header><main id="main" class="st-main px-5 py-8 sm:px-8">${body}</main></div></div>`;
+  app.querySelectorAll(".st-nav a").forEach((a) => { if (a.getAttribute("href") === (location.hash.startsWith("#learn") ? "#learn" : location.hash)) { a.setAttribute("aria-current", "page"); a.classList.add("bg-mist", "font-medium"); } });
+}
+
+function renderLogin(note) {
+  app.innerHTML = EMBEDDED_PAGES["login"];
+  const main = app.querySelector("main"), f = main.querySelector("form");
+  main.querySelector("h1").textContent = "Student login";
+  main.querySelector("h1").nextElementSibling.textContent = note || "Use the email and password Faith sent you.";
+  f.dataset.studentLogin = "1";
+  f.querySelectorAll('input[type="hidden"]').forEach((i) => i.remove());
+  const forgot = f.querySelector('a[href="/forgot-password"]');
+  if (forgot) { forgot.setAttribute("href", FAITH_WA + "?text=" + encodeURIComponent("Hi Faith, I forgot my password for the academy. Could you send me a new one?")); forgot.target = "_blank"; forgot.rel = "noopener"; forgot.textContent = "Forgot password? Ask Faith"; }
+  const nu = main.querySelector('a[href^="/signup"]'); if (nu) { nu.setAttribute("href", "#join"); nu.textContent = "Join the waitlist"; nu.previousSibling.nodeValue = "Not a student yet? "; }
+  enhance("login"); addTurnstile(f);
+  window.scrollTo(0, 0);
+}
+
+async function studentLogin(f) {
+  const email = (f.querySelector('[name="email"]').value || "").trim().toLowerCase(), password = f.querySelector('[name="password"]').value || "";
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const btn = f.querySelector('button[type="submit"]');
+  const fail = (msg) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="text-sm text-red-700">${msg}</p>`);
+  if (!email || !password) return fail("Enter your email and password.");
+  let captcha = null;
+  try { captcha = turnstileToken(f); } catch { return fail("Please complete the security check first."); }
+  btn.disabled = true; btn.textContent = "Logging in…";
+  try {
+    const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password, ...(captcha ? { gotrue_meta_security: { captcha_token: captcha } } : {}) } });
+    Stu.data = null; Stu.save(d); go("learn");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Log in"; resetTurnstile(f);
+    fail(e.status === 400 && e.message !== "captcha" && !/captcha/i.test(e.message) ? "That email and password didn't match. Please try again." : e.status === 429 ? "Too many tries. Wait a minute, then try again." : "We couldn't log you in just now. Check your internet and try again.");
+  }
+}
+
+async function renderStudent(id) {
+  if (!Stu.read()) return renderLogin();
+  const at = location.hash;
+  if (!Stu.data) app.innerHTML = '<p class="demo-loading">Loading your lessons…</p>';
+  let d;
+  try { d = Stu.data || (await Stu.loadAll()); }
+  catch (e) {
+    if (location.hash !== at) return;
+    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    studentShell(`<h1 class="text-h2 font-semibold">Your lessons didn't load</h1><p class="mt-2 text-ink-soft">Check your internet connection, then try again.</p><button type="button" data-st-retry class="${BTN_MAIN} mt-6">Try again</button>`);
+    return;
+  }
+  if (location.hash !== at) return;
+  if (!d.lessons.length || (d.me && !d.me.active)) {
+    Stu.data = null; // look again next time, in case access is switched back on
+    studentShell(`<h1 class="text-h2 font-semibold">Your access isn't on</h1><p class="mt-2 max-w-2xl text-ink-soft">You're logged in, but this account can't open the course right now. Message Faith and she'll sort it out.</p><div class="mt-6 flex flex-wrap gap-3"><a href="${FAITH_WA}" target="_blank" rel="noopener" class="${BTN_MAIN}">Message Faith</a><button type="button" data-st-logout class="${BTN_LINE}">Log out</button></div>`.replace("and she'll sort it out", "to sort it out"));
+    return;
+  }
+  if (id === "account") renderAccount(d);
+  else if (id === "learn") renderDashboard(d);
+  else renderLesson(d, id.slice(6));
+  window.scrollTo(0, 0);
+}
+
+function renderDashboard(d) {
+  const open = d.lessons.filter((l) => l.published), done = open.filter((l) => d.done.has(l.id)).length;
+  const next = open.find((l) => !d.done.has(l.id)), pct = open.length ? Math.round((done / open.length) * 100) : 0;
+  const first = esc((d.me?.name || "").split(" ")[0]);
+  const card = !open.length
+    ? `<h2 class="text-xl font-semibold">Your first lessons are on the way</h2><p class="mt-1 text-ink-soft">Faith is adding the videos. Here's what's coming.</p>`
+    : `<p class="text-sm text-ink-soft">${next ? (done ? "Up next" : "Start here") : "You're all caught up"}</p><h2 class="mt-1 text-xl font-semibold">${next ? esc(next.title) : "You've finished every lesson that's out so far"}</h2>${next ? `<p class="mt-1 text-sm text-ink-soft">${lessonTag(next)}</p>` : ""}<div class="st-bar mt-5" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Course progress"><i style="width:${pct}%"></i></div><p class="mt-2 text-sm text-ink-soft">${done} of ${open.length} available lessons done</p>${next ? `<a href="#learn-${next.id}" class="${BTN_MAIN} mt-5">${done ? "Continue learning" : "Start learning"}</a>` : ""}`;
+  const openMod = next?.module || d.modules[0]?.number;
+  const mods = d.modules.map((m) => {
+    const ls = d.lessons.filter((l) => l.module === m.number), out = ls.filter((l) => l.published), dn = out.filter((l) => d.done.has(l.id)).length;
+    const status = !out.length ? "Coming soon" : dn === ls.length ? "Completed" : `${dn} of ${ls.length} done`;
+    return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lessons · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul></details></li>`;
+  }).join("");
+  studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="st-next mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section><h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2><ol class="mt-5 space-y-3">${mods}</ol>`);
+}
+function lessonRow(l, d, current) {
+  if (!l.published) return `<li><span class="st-row text-ink-soft">${LOCK}<span class="st-grow">${esc(l.title)}</span><span class="st-soon">Coming soon</span></span></li>`;
+  return `<li><a href="#learn-${l.id}" class="st-row hover:bg-mist${current ? " bg-plum-100 font-medium" : ""}"${current ? ' aria-current="page"' : ""}>${d.done.has(l.id) ? DONE : TODO}<span class="st-grow">${esc(l.title)}</span></a></li>`;
+}
+
+async function renderLesson(d, lid) {
+  const l = d.lessons.find((x) => x.id === lid);
+  if (!l || !l.published) { toast("That lesson isn't out yet."); return go("learn"); }
+  const open = d.lessons.filter((x) => x.published), i = open.indexOf(l), prev = open[i - 1], next = open[i + 1];
+  const list = d.modules.filter((m) => d.lessons.some((x) => x.module === m.number && x.published)).map((m) => `<p class="st-mod text-sm font-semibold text-ink-soft">${m.number}. ${esc(m.title)}</p><ul>${d.lessons.filter((x) => x.module === m.number).map((x) => lessonRow(x, d, x === l)).join("")}</ul>`).join("");
+  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft">${esc(l.summary)}</p>` : ""}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
+  if (matchMedia("(min-width:1024px)").matches) app.querySelector(".st-side details").open = true;
+  paintDone(d, l);
+  const box = app.querySelector("[data-st-video]");
+  const say = (msg, retry) => { box.innerHTML = `<p>${msg}</p>${retry ? `<button type="button" data-st-reload class="${BTN_MAIN}">Try again</button>` : ""}`; };
+  const load = async () => {
+    say("Loading the video…");
+    try {
+      const c = await Stu.req("/rest/v1/rpc/open_lesson", { method: "POST", body: { lesson: l.id } });
+      if (!box.isConnected) return;
+      if (c.url) {
+        const fr = document.createElement("iframe");
+        fr.src = c.url; fr.title = l.title; fr.allowFullscreen = true;
+        fr.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen";
+        fr.referrerPolicy = "strict-origin-when-cross-origin";
+        box.replaceChildren(fr);
+      } else say("This video isn't ready yet. Please check back soon.");
+      if (c.notes) app.querySelector("[data-st-notes]").innerHTML = `<h2 class="mt-8 text-xl font-semibold">Notes</h2><p class="mt-2 st-notes">${esc(c.notes).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener" class="text-plum-700 underline">${u}</a>`)}</p>`;
+    } catch (e) {
+      if (!box.isConnected) return;
+      if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+      if (e.status === 403) { Stu.data = null; return renderStudent("learn"); }
+      say("The video didn't load. Check your internet connection.", true);
+    }
+  };
+  box.addEventListener("click", (e) => { if (e.target.closest("[data-st-reload]")) load(); });
+  load();
+}
+function paintDone(d, l) {
+  const on = d.done.has(l.id), box = app.querySelector("[data-st-done]");
+  box.innerHTML = on ? `<span class="inline-flex items-center gap-2 font-medium text-emerald-700" role="status">${DONE}Lesson completed</span><button type="button" data-st-mark="${l.id}" class="${BTN} text-ink hover:bg-mist h-11 px-4 text-sm">Mark as not done</button>` : `<button type="button" data-st-mark="${l.id}" class="${BTN_MAIN}">Mark lesson complete</button>`;
+  const row = app.querySelector(`.st-side a[href="#learn-${l.id}"] .st-ico`); if (row) row.outerHTML = on ? DONE : TODO;
+}
+async function markDone(btn) {
+  const d = Stu.data, l = d?.lessons.find((x) => x.id === btn.dataset.stMark); if (!l) return;
+  const on = !d.done.has(l.id); btn.disabled = true;
+  try {
+    if (on) await Stu.req("/rest/v1/progress?on_conflict=user_id,lesson_id", { method: "POST", body: { lesson_id: l.id }, headers: { Prefer: "return=minimal,resolution=ignore-duplicates" } });
+    else await Stu.req("/rest/v1/progress?lesson_id=eq." + l.id, { method: "DELETE", headers: { Prefer: "return=minimal" } });
+    if (on) d.done.add(l.id); else d.done.delete(l.id);
+    if (btn.isConnected) paintDone(d, l);
+  } catch (e) {
+    btn.disabled = false;
+    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    toast("That didn't save. Check your internet and try again.");
+  }
+}
+
+function renderAccount(d) {
+  studentShell(`<div class="st-narrow"><h1 class="text-h2 font-semibold">Account</h1><p class="mt-2 text-ink-soft">${esc(d.me?.name || "")}<br>${esc(d.me?.email || "")}</p><section class="mt-8 rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Choose your own password</h2><form data-st-password novalidate><label for="st-new" class="label mt-4">New password</label><input id="st-new" type="password" autocomplete="new-password" class="field" maxlength="72"><p class="mt-1 text-xs text-ink-soft">At least 8 characters.</p><button type="submit" class="${BTN_PLUM} mt-5">Save password</button></form></section><button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button></div>`);
+  addPasswordToggles(app);
+}
+async function savePassword(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const inp = f.querySelector("#st-new"), btn = f.querySelector('button[type="submit"]');
+  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  if (inp.value.length < 8) return fail("Use at least 8 characters.");
+  btn.disabled = true;
+  try { await Stu.req("/auth/v1/user", { method: "PUT", body: { password: inp.value } }); inp.value = ""; toast("Your new password is saved."); }
+  catch (e) {
+    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    fail(e.status === 422 ? "Please choose a different, stronger password." : "That didn't save. Check your internet and try again.");
+  }
+  btn.disabled = false;
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-st-mark],[data-st-logout],[data-st-retry]"); if (!t) return;
+  if (t.dataset.stMark) return void markDone(t);
+  if ("stRetry" in t.dataset) return void render();
+  Stu.token().then((tok) => SB.req("/auth/v1/logout?scope=local", { method: "POST", token: tok })).catch(() => {});
+  Stu.clear(); toast("You've logged out."); go("login");
+});
+document.addEventListener("submit", (e) => {
+  const f = e.target, fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.dataset.adLesson ? saveLesson : null;
+  if (!fn) return;
+  e.preventDefault(); e.stopImmediatePropagation(); fn(f);
+}, true);
+
+// ---- Admin: students and lessons ----
+function adminNav(current) {
+  const item = (h, t) => `<li><a ${h === current ? 'aria-current="page" ' : ""}class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] ${h === current ? "bg-plum-600 text-white" : "hover:bg-mist"}" href="#${h}">${t}</a></li>`;
+  return `<div class="shrink-0"><p class="px-3 text-xs font-semibold text-ink-soft">Admin</p><ul class="mt-1 flex gap-1 lg:flex-col">${item("admin", "Waitlist")}${item("admin-students", "Students")}${item("admin-lessons", "Lessons")}<li><a class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist" href="#admin-messages" data-scroll-msgs="1">Messages</a></li><li><button type="button" data-logout class="w-full text-left whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist">Log out</button></li></ul></div>`;
+}
+function adminPage(id, title, sub) {
+  app.innerHTML = EMBEDDED_PAGES["admin-waitlist"];
+  app.querySelector('nav[aria-label="Admin"]').innerHTML = adminNav(id);
+  app.querySelector('header a[href="/dashboard"]')?.remove();
+  app.querySelectorAll('header a[href="/"]').forEach((a) => { a.setAttribute("href", "#home"); a.removeAttribute("target"); });
+  const main = app.querySelector("main");
+  main.innerHTML = `<h1 class="text-h2 font-semibold">${title}</h1><p class="mt-2 max-w-2xl text-ink-soft">${sub}</p><div data-ad class="mt-6"><p class="text-ink-soft">Loading…</p></div>`;
+  window.scrollTo(0, 0);
+  return main.querySelector("[data-ad]");
+}
+const rpc = (name, body = {}) => SB.req("/rest/v1/rpc/" + name, { method: "POST", auth: true, body });
+function adminProblem(box, e) {
+  if (e.status === 401) return adminSignOut("Please log in again.");
+  if (!box.isConnected) return;
+  const setup = e.status === 404 || e.code === "PGRST202" || e.code === "PGRST205";
+  box.innerHTML = `<p role="alert" class="text-red-700">${setup ? "The student area isn't set up in Supabase yet. Run the student area SQL there, then refresh this page." : "This didn't load. Check your internet and refresh the page."}</p>`;
+}
+const studentFn = (body) => SB.req("/functions/v1/fca-students", { method: "POST", auth: true, body });
+const fnProblem = (e) => (e.status === 409 ? "There's already a login with this email." : e.status === 403 ? "This login isn't the admin." : e.status === 404 || e.status === undefined ? "The fca-students function isn't answering. Check that it's deployed in Supabase and that Verify JWT is off." : e.status === 401 ? "Log out, log in again, then retry. If it keeps happening, turn off Verify JWT on the fca-students function." : "That didn't work. Please try again.");
+let enrolling = null; // someone picked from the waitlist
+
+async function renderAdminStudents() {
+  const box = adminPage("admin-students", "Students", "Add someone after they've paid. You'll get a password to send them.");
+  let rows;
+  try { rows = await rpc("student_list"); } catch (e) { return adminProblem(box, e); }
+  if (!box.isConnected) return;
+  const who = enrolling; enrolling = null;
+  box.innerHTML = `<section class="rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Add a student</h2><form id="ad-student" novalidate autocomplete="off"><div class="st-two"><div><label for="ad-name" class="label mt-4">Name</label><input id="ad-name" class="field" maxlength="120" autocomplete="off" value="${esc(who?.name || "")}"></div><div><label for="ad-email" class="label mt-4">Email address</label><input id="ad-email" type="email" inputmode="email" class="field" maxlength="200" autocomplete="off" value="${esc(who?.email || "")}"></div></div><button type="submit" class="${BTN_MAIN} mt-5">Create their login</button></form></section><div data-ad-login></div><h2 class="mt-10 text-2xl font-semibold">Your students (${rows.length})</h2><ul class="mt-4 space-y-3">${rows.map((s) => `<li class="st-person rounded-[1.25rem] border border-line p-5" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}" data-active="${s.active ? 1 : ""}"><div class="st-grow"><p class="font-semibold">${esc(s.name)}${s.active ? "" : ' <span class="st-soon">Paused</span>'}</p><p class="text-sm text-ink-soft st-break">${esc(s.email)}</p><p class="text-sm text-ink-soft">${s.done} lesson${Number(s.done) === 1 ? "" : "s"} done · Added ${new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p></div><div class="st-acts"><button type="button" data-ad-do="reset" class="${BTN} hover:bg-mist h-11 px-4 text-sm">New password</button><button type="button" data-ad-do="pause" class="${BTN} hover:bg-mist h-11 px-4 text-sm">${s.active ? "Pause access" : "Turn access on"}</button><button type="button" data-ad-do="remove" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Remove</button></div></li>`).join("") || '<li class="text-ink-soft">No students yet. Add the first one above.</li>'}</ul>`;
+}
+function showLogin(d) {
+  const link = location.origin + location.pathname + "#login";
+  const msg = `Hi ${d.name.split(" ")[0]}, here is your login for Faith Creates Academy.\n\nLog in: ${link}\nEmail: ${d.email}\nPassword: ${d.password}\n\nPlease keep it to yourself. You can change the password under Account.`;
+  const at = app.querySelector("[data-ad-login]"); if (!at) return;
+  at.innerHTML = `<section class="mt-6 rounded-[1.25rem] bg-emerald-50 p-5" role="status"><h2 class="text-xl font-semibold text-emerald-800">Send this to ${esc(d.name)}</h2><p class="mt-1 text-sm">Copy it now. The password won't be shown again.</p><pre class="st-msg mt-4 rounded-[1.25rem] bg-white p-5">${esc(msg)}</pre><div class="mt-4 flex flex-wrap gap-3"><button type="button" data-ad-copy class="${BTN_PLUM}">Copy message</button><a class="${BTN_LINE}" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Send on WhatsApp</a></div></section>`;
+  at.querySelector("[data-ad-copy]").addEventListener("click", () => navigator.clipboard?.writeText(msg).then(() => toast("Copied."), () => toast("Couldn't copy. Press and hold the text instead.")));
+  at.scrollIntoView({ block: "center" });
+}
+async function addStudent(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const name = f.querySelector("#ad-name").value.trim(), email = f.querySelector("#ad-email").value.trim().toLowerCase(), btn = f.querySelector("button");
+  const err = (id, m) => f.querySelector(id).insertAdjacentHTML("afterend", `<p data-err role="alert" class="mt-1 text-xs text-red-700">${m}</p>`);
+  if (name.length < 2) err("#ad-name", "Enter their name");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) err("#ad-email", "Enter a valid email address");
+  if (f.querySelector("[data-err]") || btn.disabled) return;
+  btn.disabled = true; btn.textContent = "Creating…";
+  try { const d = await studentFn({ action: "add", name, email }); await renderAdminStudents(); showLogin(d); }
+  catch (e) { btn.disabled = false; btn.textContent = "Create their login"; btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-4 text-sm text-red-700">${fnProblem(e)}</p>`); }
+}
+document.addEventListener("click", async (e) => {
+  const en = e.target.closest("[data-enrol]");
+  if (en) { enrolling = { name: en.dataset.name, email: en.dataset.enrol }; return go("admin-students"); }
+  const b = e.target.closest("[data-ad-do]"); if (!b) return;
+  const li = b.closest("[data-id]"), user_id = li.dataset.id, name = li.dataset.name, act = b.dataset.adDo;
+  if (act === "reset" && !confirm(`Make a new password for ${name}? The old one stops working.`)) return;
+  if (act === "remove" && !confirm(`Remove ${name}? This deletes their login and progress for good. To stop access for now, use Pause access.`)) return;
+  b.disabled = true;
+  try {
+    if (act === "pause") { await SB.req("/rest/v1/students?user_id=eq." + encodeURIComponent(user_id), { method: "PATCH", auth: true, body: { active: !li.dataset.active }, headers: { Prefer: "return=minimal" } }); await renderAdminStudents(); }
+    else { const d = await studentFn({ action: act, user_id }); if (act === "remove") { await renderAdminStudents(); toast(`${name} was removed.`); } else { b.disabled = false; showLogin(d); } }
+  } catch (err) { b.disabled = false; toast(act === "pause" ? "That didn't work. Please try again." : fnProblem(err)); }
+});
+
+// Accepts a Bunny or YouTube link, or just the video ID
+function readVideo(text) {
+  const t = text.trim(); if (!t) return { provider: null, id: null };
+  const b = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i.exec(t);
+  if (b) return { provider: "bunny", id: b[1].toLowerCase(), library: /\/(?:embed|play)\/(\d+)\//.exec(t)?.[1] };
+  const y = /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|embed\/|shorts\/|live\/))([\w-]{11})(?![\w-])/.exec(t);
+  return y ? { provider: "youtube", id: y[1] } : null;
+}
+const videoLink = (c) => (!c?.video_id ? "" : c.provider === "youtube" ? "https://youtu.be/" + c.video_id : c.video_id);
+let bunnyLib = null;
+
+async function renderAdminLessons() {
+  const box = adminPage("admin-lessons", "Lessons", "Add each video, then tick Show to students. Until you do, students see Coming soon.");
+  let mods, ls, content;
+  try {
+    [mods, ls, content, bunnyLib] = await Promise.all([
+      SB.req("/rest/v1/modules?select=number,title&order=number", { auth: true }),
+      SB.req("/rest/v1/lessons?select=id,module,position,title,published&order=module,position", { auth: true }),
+      SB.req("/rest/v1/lesson_content?select=lesson_id,provider,video_id,notes", { auth: true }), rpc("video_library"),
+    ]);
+  } catch (e) { return adminProblem(box, e); }
+  if (!box.isConnected) return;
+  const has = Object.fromEntries(content.map((c) => [c.lesson_id, c]));
+  box.innerHTML = `<details class="rounded-[1.25rem] border border-line"${bunnyLib ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream connection</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Not connected yet"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><ul class="mt-3 space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><label class="label mt-4" for="v-${l.id}">Video link or ID</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from Bunny or YouTube" value="${esc(videoLink(c))}"><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><button type="submit" class="${BTN_PLUM} mt-4">Save lesson</button></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
+  addPasswordToggles(box);
+}
+async function saveBunny(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const btn = f.querySelector('button[type="submit"]'), library = f.querySelector("#bn-lib").value.trim(), token_key = f.querySelector("#bn-key").value.trim();
+  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  if (!/^\d{1,12}$/.test(library)) return fail("The Library ID is a number.");
+  if (token_key.length < 10) return fail("Paste the token authentication key.");
+  btn.disabled = true;
+  try { await rpc("save_video_settings", { library, token_key }); bunnyLib = library; f.querySelector("#bn-key").value = ""; app.querySelector("[data-bunny-state]").textContent = "Connected to library " + library; toast("Bunny is connected."); }
+  catch (e) { if (e.status === 401) return adminSignOut("Please log in again."); fail("That didn't save. Please try again."); }
+  btn.disabled = false;
+}
+async function saveLesson(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const el = f.elements, btn = f.querySelector('button[type="submit"]'), v = readVideo(el.video.value), show = el.show.checked, title = el.title.value.trim();
+  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  if (!title) return fail("Give the lesson a title.");
+  if (!v) return fail("That doesn't look like a Bunny or YouTube video. Copy the link or video ID again.");
+  if (show && !v.id) return fail("Add the video before you show this lesson.");
+  if (v.provider === "bunny" && !bunnyLib) return fail("Connect Bunny at the top of this page first.");
+  if (v.library && v.library !== bunnyLib) return fail(`This video is in library ${v.library}, but you connected library ${esc(bunnyLib)}.`);
+  btn.disabled = true;
+  try {
+    await rpc("save_lesson", { lesson: f.dataset.adLesson, new_title: title, new_provider: v.provider, new_video: v.id, new_notes: el.notes.value, show });
+    const s = f.closest("details"), tag = s.querySelector("[data-s]");
+    s.querySelector("[data-t]").textContent = title; tag.textContent = show ? "Showing" : "Hidden"; tag.classList.toggle("st-live", show);
+    toast("Lesson saved.");
+  } catch (e) { if (e.status === 401) return adminSignOut("Please log in again."); fail("That didn't save. Please try again."); }
+  btn.disabled = false;
+}
 
 window.addEventListener("hashchange", render);
 setUser(null);
