@@ -225,6 +225,8 @@ details[open]>.st-sum .st-chev{transform:rotate(225deg)}
 .st-file .st-grow{flex:1 1 180px}
 .st-fbtns{display:flex;flex-wrap:wrap;margin-left:-.5rem}
 .st-modfiles{padding:.9rem 1.25rem .5rem}
+.st-len{flex:none;align-self:center;white-space:nowrap}
+.st-offscreen{position:fixed;left:-9999px;top:0;width:320px;height:200px;overflow:hidden;pointer-events:none}
 </style>
 </head>
 <body class="min-h-full">
@@ -1299,14 +1301,15 @@ const Stu = {
   async req(path, opts = {}) { return SB.req(path, { ...opts, token: await this.token() }); },
   async loadAll() {
     const id = this.read()?.id;
-    const [me, modules, lessons, done, files] = await Promise.all([
+    const [me, modules, lessons, done, files, lengths] = await Promise.all([
       this.req("/rest/v1/students?select=*&user_id=eq." + encodeURIComponent(id || "")),
       this.req("/rest/v1/modules?select=number,title&order=number"),
       this.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position"),
       this.req("/rest/v1/progress?select=lesson_id"),
       this.req("/rest/v1/course_files?select=path,module,lesson_id,name,size&order=created_at").catch((e) => { if (e.status === 401) throw e; return []; }),
+      this.req("/rest/v1/lessons?select=id,seconds").catch((e) => { if (e.status === 401) throw e; return []; }),
     ]);
-    this.data = { me: me[0] || null, modules, lessons, files, done: new Set(done.map((d) => d.lesson_id)) };
+    this.data = { me: me[0] || null, modules, lessons: addLengths(lessons, lengths), files, done: new Set(done.map((d) => d.lesson_id)) };
     return this.data;
   },
 };
@@ -1385,18 +1388,18 @@ function renderDashboard(d) {
   const first = esc((d.me?.name || "").split(" ")[0]);
   const card = !open.length
     ? `<h2 class="text-xl font-semibold">Your first lessons are on the way</h2><p class="mt-1 text-ink-soft">Faith is adding the videos. Here's what's coming.</p>`
-    : `<p class="text-sm text-ink-soft">${next ? (done ? "Up next" : "Start here") : "You're all caught up"}</p><h2 class="mt-1 text-xl font-semibold">${next ? esc(next.title) : "You've finished every lesson that's out so far"}</h2>${next ? `<p class="mt-1 text-sm text-ink-soft">${lessonTag(next)}</p>` : ""}<div class="st-bar mt-5" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Course progress"><i style="width:${pct}%"></i></div><p class="mt-2 text-sm text-ink-soft">${done} of ${open.length} available lessons done</p>${next ? `<a href="#learn-${next.id}" class="${BTN_MAIN} mt-5">${done ? "Continue learning" : "Start learning"}</a>` : ""}`;
+    : `<p class="text-sm text-ink-soft">${next ? (done ? "Up next" : "Start here") : "You're all caught up"}</p><h2 class="mt-1 text-xl font-semibold">${next ? esc(next.title) : "You've finished every lesson that's out so far"}</h2>${next ? `<p class="mt-1 text-sm text-ink-soft">${lessonTag(next)}${next.seconds ? ` · ${spell(next.seconds)}` : ""}</p>` : ""}<div class="st-bar mt-5" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Course progress"><i style="width:${pct}%"></i></div><p class="mt-2 text-sm text-ink-soft">${done} of ${open.length} available lessons done</p>${next ? `<a href="#learn-${next.id}" class="${BTN_MAIN} mt-5">${done ? "Continue learning" : "Start learning"}</a>` : ""}`;
   const openMod = next?.module || d.modules[0]?.number;
   const mods = d.modules.map((m) => {
     const ls = d.lessons.filter((l) => l.module === m.number), out = ls.filter((l) => l.published), dn = out.filter((l) => d.done.has(l.id)).length;
     const status = !out.length ? "Coming soon" : dn === ls.length ? "Completed" : `${dn} of ${ls.length} done`;
-    return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lessons · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul>${moduleFiles(d, m.number)}</details></li>`;
+    return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lesson${ls.length === 1 ? "" : "s"}${totalTime(out) ? ` · ${totalTime(out)}${out.length < ls.length ? " so far" : ""}` : ""} · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul>${moduleFiles(d, m.number)}</details></li>`;
   }).join("");
-  studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="st-next mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section><h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2><ol class="mt-5 space-y-3">${mods}</ol>`);
+  studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="st-next mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section><h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2>${totalTime(open) ? `<p class="mt-1 text-ink-soft">${open.length} lesson${open.length === 1 ? "" : "s"} ready to watch · ${totalTime(open)} in total</p>` : ""}<ol class="mt-5 space-y-3">${mods}</ol>`);
 }
 function lessonRow(l, d, current) {
   if (!l.published) return `<li><span class="st-row text-ink-soft">${LOCK}<span class="st-grow">${esc(l.title)}</span><span class="st-soon">Coming soon</span></span></li>`;
-  return `<li><a href="#learn-${l.id}" class="st-row hover:bg-mist${current ? " bg-plum-100 font-medium" : ""}"${current ? ' aria-current="page"' : ""}>${d.done.has(l.id) ? DONE : TODO}<span class="st-grow">${esc(l.title)}</span></a></li>`;
+  return `<li><a href="#learn-${l.id}" class="st-row hover:bg-mist${current ? " bg-plum-100 font-medium" : ""}"${current ? ' aria-current="page"' : ""}>${d.done.has(l.id) ? DONE : TODO}<span class="st-grow">${esc(l.title)}</span>${l.seconds ? `<span class="st-len text-sm text-ink-soft">${spell(l.seconds)}</span>` : ""}</a></li>`;
 }
 
 // Drive's player needs cookies that Safari, and every browser on iPhone and iPad, blocks inside other sites.
@@ -1460,7 +1463,7 @@ async function renderLesson(d, lid) {
   if (!l || !l.published) { toast("That lesson isn't out yet."); return go("learn"); }
   const open = d.lessons.filter((x) => x.published), i = open.indexOf(l), prev = open[i - 1], next = open[i + 1];
   const list = d.modules.filter((m) => d.lessons.some((x) => x.module === m.number && x.published)).map((m) => `<p class="st-mod text-sm font-semibold text-ink-soft">${m.number}. ${esc(m.title)}</p><ul>${d.lessons.filter((x) => x.module === m.number).map((x) => lessonRow(x, d, x === l)).join("")}</ul>`).join("");
-  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div data-st-drive></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}${lessonFiles(d, l)}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
+  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}${l.seconds ? ` · ${spell(l.seconds)}` : ""}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div data-st-drive></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}${lessonFiles(d, l)}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
   if (matchMedia("(min-width:1024px)").matches) app.querySelector(".st-side details").open = true;
   paintDone(d, l);
   const box = app.querySelector("[data-st-video]");
@@ -1704,7 +1707,8 @@ async function uploadVideo(f, file) {
     const kind = await videoKind(file).catch(() => "broken");
     if (kind !== "ok") return bad(kind === "hevc" ? "Some phones can't play this video, because it was saved as HEVC. In CapCut, export it again with the codec set to H.264." : kind === "broken" ? "This file isn't a complete video. Export it from CapCut again." : "Please choose an MP4 video. In CapCut, export with the format set to MP4 and the codec set to H.264.");
     if (file.size > 1e9) return bad("This video is over 1 GB. Export it at 720p to make it smaller.");
-    const hold = {}, to = await videoFn({ action: "upload", lesson }, { auth: true });
+    const local = URL.createObjectURL(file), secs = await videoLength(local); URL.revokeObjectURL(local);
+    const hold = {}, to = await videoFn({ action: "upload", lesson }, { auth: true }); if (secs) fileLengths[to.id] = secs;
     box.innerHTML = `<div class="st-bar mt-4" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Upload progress"><i style="width:0%"></i></div><p class="mt-2 text-sm text-ink-soft"><span data-up-n>Starting…</span> Keep this page open.</p><button type="button" data-up-stop class="${BTN_LINE} mt-3">Cancel upload</button>`;
     box.querySelector("[data-up-stop]").addEventListener("click", () => hold.stop?.());
     await putFile(to.url, to.type, file, (a, b) => {
@@ -1746,19 +1750,21 @@ document.addEventListener("click", (e) => {
 
 async function renderAdminLessons() {
   const box = adminPage("admin-lessons", "Lessons", "Add each video, then tick Show to students. Until you do, students see Coming soon.");
-  let mods, ls, content;
+  let mods, ls, content, lengths;
   try {
-    [mods, ls, content, bunnyLib] = await Promise.all([
+    [mods, ls, content, bunnyLib, , lengths] = await Promise.all([
       SB.req("/rest/v1/modules?select=number,title&order=number", { auth: true }),
       SB.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position", { auth: true }),
       SB.req("/rest/v1/lesson_content?select=lesson_id,provider,video_id,notes", { auth: true }), rpc("video_library"), loadAdminFiles(),
+      SB.req("/rest/v1/lessons?select=id,seconds", { auth: true }).catch((e) => { if (e.status === 401) throw e; return null; }),
     ]);
   } catch (e) { return adminProblem(box, e); }
   if (!box.isConnected) return;
-  lessonList = ls;
+  lessonList = addLengths(ls, lengths); lengthsOn = !!lengths;
   const has = Object.fromEntries(content.map((c) => [c.lesson_id, c]));
-  box.innerHTML = `${addLessonCard(mods)}<section class="mb-3 rounded-[1.25rem] border border-line p-5"><h2 class="font-semibold">Your video storage on Cloudflare</h2><p class="mt-1 text-sm text-ink-soft">Open a lesson below and press Upload a video. Only you and your approved students can watch.</p><button type="button" data-r2-check class="${BTN_LINE} mt-4">Check connection</button><p data-r2-state role="status"></p></section><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream (optional)</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Only needed if you host on Bunny"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><div class="mt-3 mb-2 rounded-[1.25rem] border border-line p-5">${filesBox(String(m.number), "Slides and files for the whole module")}</div><ul class="space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon" data-v${c?.video_id || l.published ? " hidden" : ""}>No video</span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" data-had="${c?.provider === "r2" ? c.video_id : ""}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><p class="label mt-4">Video</p><input type="file" accept="video/mp4,video/quicktime,.mp4,.m4v,.mov" data-up-file hidden><div class="flex flex-wrap gap-3"><button type="button" data-up-pick class="${BTN_MAIN}">${c?.provider === "r2" ? "Replace the video" : "Upload a video"}</button><button type="button" data-up-watch class="${BTN_LINE}"${c?.provider === "r2" ? "" : " hidden"}>Watch it</button></div><div data-up>${unsaved[l.id] ? '<p class="mt-3 text-sm">You uploaded a video for this lesson. Press Save lesson to finish.</p>' : ""}</div><label class="label mt-4" for="v-${l.id}">Or use a link</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from YouTube, Google Drive or Bunny" value="${esc(unsaved[l.id] || videoLink(c))}"><p class="mt-1 text-xs text-ink-soft">A video you upload fills this in by itself. For Google Drive, share the video with "Anyone with the link" first.</p><label class="label mt-4" for="d-${l.id}">Description</label><textarea id="d-${l.id}" name="summary" rows="3" class="field" maxlength="5000">${esc(l.summary)}</textarea><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><div class="mt-4">${filesBox(l.id, "Slides and files for this lesson")}</div><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><div class="mt-4 flex flex-wrap items-center gap-3"><button type="submit" class="${BTN_PLUM}">Save lesson</button><button type="button" data-del-lesson class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete lesson</button></div><div data-drive></div></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
+  box.innerHTML = `<p class="mb-4 text-sm text-ink-soft" data-len-say role="status"></p>${addLessonCard(mods)}<section class="mb-3 rounded-[1.25rem] border border-line p-5"><h2 class="font-semibold">Your video storage on Cloudflare</h2><p class="mt-1 text-sm text-ink-soft">Open a lesson below and press Upload a video. Only you and your approved students can watch.</p><button type="button" data-r2-check class="${BTN_LINE} mt-4">Check connection</button><p data-r2-state role="status"></p></section><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream (optional)</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Only needed if you host on Bunny"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}<span class="text-sm font-normal text-ink-soft" data-mt="${m.number}"></span></h2><div class="mt-3 mb-2 rounded-[1.25rem] border border-line p-5">${filesBox(String(m.number), "Slides and files for the whole module")}</div><ul class="space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-len text-sm text-ink-soft" data-l></span><span class="st-soon" data-v${c?.video_id || l.published ? " hidden" : ""}>No video</span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" data-vid="${esc(c?.video_id || "")}" data-len="${l.seconds ? clock(l.seconds) : ""}" data-had="${c?.provider === "r2" ? c.video_id : ""}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><p class="label mt-4">Video</p><input type="file" accept="video/mp4,video/quicktime,.mp4,.m4v,.mov" data-up-file hidden><div class="flex flex-wrap gap-3"><button type="button" data-up-pick class="${BTN_MAIN}">${c?.provider === "r2" ? "Replace the video" : "Upload a video"}</button><button type="button" data-up-watch class="${BTN_LINE}"${c?.provider === "r2" ? "" : " hidden"}>Watch it</button></div><div data-up>${unsaved[l.id] ? '<p class="mt-3 text-sm">You uploaded a video for this lesson. Press Save lesson to finish.</p>' : ""}</div><label class="label mt-4" for="v-${l.id}">Or use a link</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from YouTube, Google Drive or Bunny" value="${esc(unsaved[l.id] || videoLink(c))}"><p class="mt-1 text-xs text-ink-soft">A video you upload fills this in by itself. For Google Drive, share the video with "Anyone with the link" first.</p><label class="label mt-4" for="k-${l.id}">Video length</label><input id="k-${l.id}" name="length_" class="field" autocomplete="off" maxlength="10" placeholder="Like 12:30" value="${l.seconds ? clock(l.seconds) : ""}"><p class="mt-1 text-xs text-ink-soft">This fills in by itself for YouTube and uploaded videos. For Google Drive or Bunny, type it in.</p><label class="label mt-4" for="d-${l.id}">Description</label><textarea id="d-${l.id}" name="summary" rows="3" class="field" maxlength="5000">${esc(l.summary)}</textarea><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><div class="mt-4">${filesBox(l.id, "Slides and files for this lesson")}</div><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><div class="mt-4 flex flex-wrap items-center gap-3"><button type="submit" class="${BTN_PLUM}">Save lesson</button><button type="button" data-del-lesson class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete lesson</button></div><div data-drive></div></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
   addPasswordToggles(box);
+  fillLengths(content);
 }
 async function saveBunny(f) {
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
@@ -1773,11 +1779,12 @@ async function saveBunny(f) {
 }
 async function saveLesson(f) {
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
-  const el = f.elements, btn = f.querySelector('button[type="submit"]'), v = readVideo(el.video.value), show = el.show.checked, title = el.title.value.trim();
+  const el = f.elements, btn = f.querySelector('button[type="submit"]'), v = readVideo(el.video.value), show = el.show.checked, title = el.title.value.trim(), typed = el.length_.value.trim();
   const fail = (m) => btn.parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
   if (!title) return fail("Give the lesson a title.");
   if (!v) return fail(/drive\.google\.com\/.*folders\//.test(el.video.value) ? "That's a link to a folder. Open the video itself in Drive and copy its link." : "That doesn't look like a YouTube, Google Drive or Bunny video. Copy the link again, or upload the video instead.");
   f.querySelector("[data-drive]").textContent = "";
+  if (typed && typed !== f.dataset.len && !readLength(typed)) return fail("Write the video length like 12:30, for 12 minutes and 30 seconds.");
   if (uploads.has(f.dataset.adLesson)) return fail("Wait for the upload to finish first. It saves the lesson by itself.");
   if (show && !v.id) return fail("Add the video before you show this lesson.");
   if (v.provider === "bunny" && !bunnyLib) return fail("That looks like a Bunny video. Connect Bunny at the top of this page first.");
@@ -1794,6 +1801,7 @@ async function saveLesson(f) {
     f.querySelector("[data-up-pick]").textContent = now ? "Replace the video" : "Upload a video"; f.querySelector("[data-up-watch]").hidden = !now; f.querySelector("[data-up]").textContent = "";
     if (had && now && had !== now) videoFn({ action: "remove", id: had }, { auth: true }).catch(() => {}); // the old upload was replaced; free its space
     if (v.provider === "drive") checkDrive(f, v.id);
+    saveLength(f, v, typed);
     btn.disabled = false; return true;
   } catch (e) { if (e.status === 401) return adminSignOut(unsaved[f.dataset.adLesson] ? "Your video is uploaded. Log in again, open Lessons and press Save lesson." : "Please log in again."); fail(lessonProblem(e)); }
   btn.disabled = false;
@@ -1943,6 +1951,108 @@ document.addEventListener("click", async (e) => {
   } catch (err) { b.disabled = false; if (err.status === 401) return adminSignOut("Please log in again."); toast("That didn't work. Please try again."); }
 });
 const dropLessonFiles = (lesson) => { const p = (adminFiles || []).filter((x) => x.lesson_id === lesson).map((x) => x.path); if (p.length) dropStored(p).catch(() => {}); };
+
+// ---- How long the lessons are ----
+// Times are rounded to the minute. If a lesson's length isn't known yet, the total says "over".
+const spell = (s) => { const m = Math.max(1, Math.round(s / 60)), h = Math.floor(m / 60); return h ? `${h} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`; };
+function totalTime(lessons) {
+  const known = lessons.filter((l) => l.seconds); if (!known.length) return "";
+  return (known.length < lessons.length ? "over " : "") + spell(known.reduce((n, l) => n + l.seconds, 0));
+}
+const addLengths = (lessons, rows) => { const by = Object.fromEntries((rows || []).map((r) => [r.id, r.seconds])); lessons.forEach((l) => { l.seconds = by[l.id] || null; }); return lessons; };
+// "12:30", "1:02:30", or just minutes. Returns null if it can't be read.
+function readLength(t) {
+  const p = t.replace(/\s*(min(ute)?s?|m)\.?$/i, "").trim(); let s;
+  if (/^\d{1,4}(\.\d+)?$/.test(p)) s = Math.round(Number(p) * 60);
+  else if (/^(\d{1,2}:)?\d{1,3}:[0-5]\d$/.test(p)) s = p.split(":").reduce((n, x) => n * 60 + Number(x), 0);
+  return s > 0 && s <= 86400 ? s : null;
+}
+
+// Admin side: reads the length from the video itself
+const fileLengths = {}; // measured while uploading
+const videoLength = (src) => new Promise((ok) => {
+  const v = document.createElement("video"), end = (s) => { clearTimeout(t); v.removeAttribute("src"); v.load(); ok(s); }, t = setTimeout(() => end(0), 20000);
+  v.preload = "metadata"; v.muted = true; v.playsInline = true;
+  v.onloadedmetadata = () => end(Number.isFinite(v.duration) ? Math.round(v.duration) : 0); v.onerror = () => end(0);
+  v.src = src; v.load();
+});
+let ytApi;
+const youtubeApi = () => (ytApi ||= new Promise((ok, no) => {
+  if (window.YT?.Player) return ok();
+  const before = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { before?.(); ok(); };
+  const s = document.createElement("script"); s.src = "https://www.youtube.com/iframe_api"; s.onerror = no; document.head.append(s); setTimeout(no, 15000);
+}).catch((e) => { ytApi = null; throw e; }));
+// YouTube tells a page the length through its player. Usually that works before playing; if not, it plays silently out of sight for a moment.
+async function youtubeLength(id) {
+  await youtubeApi();
+  const box = document.createElement("div"); box.className = "st-offscreen"; box.setAttribute("aria-hidden", "true"); box.inert = true; box.innerHTML = "<div></div>"; document.body.append(box);
+  let player;
+  try {
+    return await new Promise((ok) => {
+      const t0 = Date.now(); let nudged = false, timer;
+      const end = (s) => { clearTimeout(timer); ok(s); };
+      const look = () => {
+        const s = Math.round(player.getDuration?.() || 0); if (s > 0) return end(s);
+        if (!nudged && Date.now() - t0 > 4000) { nudged = true; player.mute?.(); player.playVideo?.(); }
+        timer = setTimeout(look, 300);
+      };
+      player = new window.YT.Player(box.firstChild, { width: 320, height: 200, videoId: id, playerVars: { controls: 0, playsinline: 1 }, events: { onReady: look, onError: () => end(0) } });
+      setTimeout(() => end(0), 15000);
+    });
+  } finally { try { player?.destroy(); } catch {} box.remove(); }
+}
+async function measure(lesson, provider, id) {
+  try {
+    if (fileLengths[id]) return fileLengths[id];
+    if (provider === "r2") return await videoLength((await videoFn({ action: "watch", lesson }, { auth: true })).url);
+    if (provider === "youtube") return await youtubeLength(id);
+  } catch (e) { if (e?.status === 401) throw e; }
+  return 0; // Drive and Bunny don't say, so the length is typed in
+}
+let lengthsOn = false, measuring = 0; // measuring: changes when the page is drawn again, which stops the older round
+function paintLengths() {
+  const say = app.querySelector("[data-len-say]"); if (!say) return;
+  if (!lengthsOn) { say.textContent = "To show students how long the lessons are, run the lengths SQL in Supabase, then refresh this page."; return; }
+  const out = lessonList.filter((l) => l.published), missing = out.filter((l) => !l.seconds && !l.waiting), busy = lessonList.filter((l) => l.waiting).length, total = totalTime(out);
+  say.innerHTML = `${total ? `<span class="font-medium text-ink">${total[0].toUpperCase() + total.slice(1)} of lessons showing to students.</span> ` : ""}${busy ? `Reading ${busy} video length${busy === 1 ? "" : "s"}…` : missing.length ? `Type the length for: ${missing.map((l) => esc(l.title)).join(", ")}.` : total ? "This adds up by itself when you add videos." : "Once you show a lesson with a video, the total time appears here."}`;
+  lessonList.forEach((l) => { const tag = app.querySelector(`[data-ad-lesson="${l.id}"]`)?.closest("details").querySelector("[data-l]"); if (tag) tag.textContent = l.seconds ? spell(l.seconds) : ""; });
+  app.querySelectorAll("[data-mt]").forEach((x) => { const t = totalTime(lessonList.filter((l) => l.module === Number(x.dataset.mt) && l.published)); x.textContent = t ? ` · ${t}` : ""; });
+}
+function setLength(lesson, secs) {
+  const l = lessonList.find((x) => x.id === lesson), f = app.querySelector(`[data-ad-lesson="${lesson}"]`); if (l) { l.seconds = secs || null; l.waiting = false; }
+  if (f) { const was = f.dataset.len, now = secs ? clock(secs) : "", inp = f.elements.length_; f.dataset.len = now; if (inp.value.trim() === was) inp.value = now; }
+  Stu.data = null; paintLengths();
+}
+async function measureAndSave(lesson, provider, id, round) {
+  const l = lessonList.find((x) => x.id === lesson); if (l) { l.waiting = true; paintLengths(); }
+  const secs = await measure(lesson, provider, id);
+  if (round !== undefined && round !== measuring) return;
+  const saved = secs && (await rpc("save_length", { lesson, video: id, secs }));
+  if (app.querySelector(`[data-ad-lesson="${lesson}"]`)?.dataset.vid === id) setLength(lesson, saved ? secs : null);
+}
+// Opening the Lessons page measures every video that doesn't have a length yet, one at a time
+async function fillLengths(content) {
+  const round = ++measuring; paintLengths(); if (!lengthsOn) return;
+  const todo = content.filter((c) => c.video_id && ["r2", "youtube"].includes(c.provider) && !lessonList.find((l) => l.id === c.lesson_id)?.seconds);
+  todo.forEach((c) => { const l = lessonList.find((x) => x.id === c.lesson_id); if (l) l.waiting = true; }); paintLengths();
+  for (const c of todo) {
+    if (round !== measuring || !app.querySelector("[data-len-say]")) return;
+    if (app.querySelector(`[data-ad-lesson="${c.lesson_id}"]`)?.dataset.vid !== c.video_id) continue; // replaced or typed meanwhile
+    try { await measureAndSave(c.lesson_id, c.provider, c.video_id, round); }
+    catch { const l = lessonList.find((x) => x.id === c.lesson_id); if (l) l.waiting = false; paintLengths(); }
+  }
+}
+// After a lesson is saved: keep what was typed, or measure the new video
+async function saveLength(f, v, typed) {
+  const lesson = f.dataset.adLesson, changed = (f.dataset.vid || "") !== (v.id || ""), own = typed !== f.dataset.len ? readLength(typed) : null, l = lessonList.find((x) => x.id === lesson);
+  f.dataset.vid = v.id || ""; if (l) l.published = f.elements.show.checked;
+  if (changed) { f.dataset.len = ""; if (!own) f.elements.length_.value = ""; if (l) { l.seconds = null; l.waiting = false; } }
+  paintLengths(); if (!lengthsOn || !v.id) return;
+  try {
+    if (own) { await rpc("save_length", { lesson, video: v.id, secs: own }); f.dataset.len = typed; setLength(lesson, own); }
+    else if (changed || !l?.seconds || !typed) await measureAndSave(lesson, v.provider, v.id);
+  } catch { if (l) l.waiting = false; paintLengths(); toast("The lesson is saved, but its length isn't. Press Save lesson again."); }
+}
 
 window.addEventListener("hashchange", render);
 loadEnrol();
