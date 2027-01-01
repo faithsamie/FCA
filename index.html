@@ -218,6 +218,12 @@ details[open]>.st-sum .st-chev{transform:rotate(225deg)}
 [data-mode=dark] .st-live{background:#143329;color:#8fe3c0}
 .st-gap{margin-top:1rem}
 @media (min-width:768px){.st-gap{margin-top:0}}
+.st-files{margin-top:.5rem}
+.st-file{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .75rem;padding:.5rem 0}
+.st-file+.st-file{border-top:1px solid var(--color-line)}
+.st-file .st-grow{flex:1 1 180px}
+.st-fbtns{display:flex;flex-wrap:wrap;margin-left:-.5rem}
+.st-modfiles{padding:.9rem 1.25rem .5rem}
 </style>
 </head>
 <body class="min-h-full">
@@ -1101,13 +1107,14 @@ const Stu = {
   async req(path, opts = {}) { return SB.req(path, { ...opts, token: await this.token() }); },
   async loadAll() {
     const id = this.read()?.id;
-    const [me, modules, lessons, done] = await Promise.all([
+    const [me, modules, lessons, done, files] = await Promise.all([
       this.req("/rest/v1/students?select=name,email,active&user_id=eq." + encodeURIComponent(id || "")),
       this.req("/rest/v1/modules?select=number,title&order=number"),
       this.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position"),
       this.req("/rest/v1/progress?select=lesson_id"),
+      this.req("/rest/v1/course_files?select=path,module,lesson_id,name,size&order=created_at").catch((e) => { if (e.status === 401) throw e; return []; }),
     ]);
-    this.data = { me: me[0] || null, modules, lessons, done: new Set(done.map((d) => d.lesson_id)) };
+    this.data = { me: me[0] || null, modules, lessons, files, done: new Set(done.map((d) => d.lesson_id)) };
     return this.data;
   },
 };
@@ -1189,7 +1196,7 @@ function renderDashboard(d) {
   const mods = d.modules.map((m) => {
     const ls = d.lessons.filter((l) => l.module === m.number), out = ls.filter((l) => l.published), dn = out.filter((l) => d.done.has(l.id)).length;
     const status = !out.length ? "Coming soon" : dn === ls.length ? "Completed" : `${dn} of ${ls.length} done`;
-    return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lessons · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul></details></li>`;
+    return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lessons · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul>${moduleFiles(d, m.number)}</details></li>`;
   }).join("");
   studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="st-next mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section><h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2><ol class="mt-5 space-y-3">${mods}</ol>`);
 }
@@ -1203,7 +1210,7 @@ async function renderLesson(d, lid) {
   if (!l || !l.published) { toast("That lesson isn't out yet."); return go("learn"); }
   const open = d.lessons.filter((x) => x.published), i = open.indexOf(l), prev = open[i - 1], next = open[i + 1];
   const list = d.modules.filter((m) => d.lessons.some((x) => x.module === m.number && x.published)).map((m) => `<p class="st-mod text-sm font-semibold text-ink-soft">${m.number}. ${esc(m.title)}</p><ul>${d.lessons.filter((x) => x.module === m.number).map((x) => lessonRow(x, d, x === l)).join("")}</ul>`).join("");
-  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
+  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}${lessonFiles(d, l)}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
   if (matchMedia("(min-width:1024px)").matches) app.querySelector(".st-side details").open = true;
   paintDone(d, l);
   const box = app.querySelector("[data-st-video]");
@@ -1367,13 +1374,13 @@ async function renderAdminLessons() {
     [mods, ls, content, bunnyLib] = await Promise.all([
       SB.req("/rest/v1/modules?select=number,title&order=number", { auth: true }),
       SB.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position", { auth: true }),
-      SB.req("/rest/v1/lesson_content?select=lesson_id,provider,video_id,notes", { auth: true }), rpc("video_library"),
+      SB.req("/rest/v1/lesson_content?select=lesson_id,provider,video_id,notes", { auth: true }), rpc("video_library"), loadAdminFiles(),
     ]);
   } catch (e) { return adminProblem(box, e); }
   if (!box.isConnected) return;
   lessonList = ls;
   const has = Object.fromEntries(content.map((c) => [c.lesson_id, c]));
-  box.innerHTML = `${addLessonCard(mods)}<details class="rounded-[1.25rem] border border-line"${bunnyLib ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream connection</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Not connected yet"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><ul class="mt-3 space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><label class="label mt-4" for="v-${l.id}">Video link or ID</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from Bunny or YouTube" value="${esc(videoLink(c))}"><label class="label mt-4" for="d-${l.id}">Description</label><textarea id="d-${l.id}" name="summary" rows="3" class="field" maxlength="5000">${esc(l.summary)}</textarea><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><div class="mt-4 flex flex-wrap items-center gap-3"><button type="submit" class="${BTN_PLUM}">Save lesson</button><button type="button" data-del-lesson class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete lesson</button></div></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
+  box.innerHTML = `${addLessonCard(mods)}<details class="rounded-[1.25rem] border border-line"${bunnyLib ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream connection</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Not connected yet"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><div class="mt-3 mb-2 rounded-[1.25rem] border border-line p-5">${filesBox(String(m.number), "Slides and files for the whole module")}</div><ul class="space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><label class="label mt-4" for="v-${l.id}">Video link or ID</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from Bunny or YouTube" value="${esc(videoLink(c))}"><label class="label mt-4" for="d-${l.id}">Description</label><textarea id="d-${l.id}" name="summary" rows="3" class="field" maxlength="5000">${esc(l.summary)}</textarea><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><div class="mt-4">${filesBox(l.id, "Slides and files for this lesson")}</div><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><div class="mt-4 flex flex-wrap items-center gap-3"><button type="submit" class="${BTN_PLUM}">Save lesson</button><button type="button" data-del-lesson class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete lesson</button></div></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
   addPasswordToggles(box);
 }
 async function saveBunny(f) {
@@ -1413,7 +1420,7 @@ const placeOptions = (module) => {
   const mine = lessonList.filter((l) => l.module === Number(module));
   return `<option value="1">${mine.length ? "First in this module" : "It's the first lesson here"}</option>${mine.map((l, i) => `<option value="${l.position + 1}"${i === mine.length - 1 ? " selected" : ""}>After ${l.position}. ${esc(l.title)}</option>`).join("")}`;
 };
-const addLessonCard = (mods) => `<details class="mb-3 rounded-[1.25rem] border-[1.5px] border-plum-200"><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Add a lesson</h2><span class="text-sm text-ink-soft">Choose its module and place, then write the title and description</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-new-lesson" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label class="label" for="nl-module">Module</label><select id="nl-module" name="module" class="field">${mods.map((m) => `<option value="${m.number}">${m.number}. ${esc(m.title)}</option>`).join("")}</select></div><div><label class="label st-gap" for="nl-place">Where does it go?</label><select id="nl-place" name="place" class="field">${placeOptions(mods[0]?.number)}</select></div></div><label class="label mt-4" for="nl-title">Title</label><input id="nl-title" name="title" class="field" maxlength="200"><label class="label mt-4" for="nl-summary">Description</label><textarea id="nl-summary" name="summary" rows="3" class="field" maxlength="5000"></textarea><p class="mt-1 text-xs text-ink-soft">Students see this under the video.</p><label class="label mt-4" for="nl-video">Video link</label><input id="nl-video" name="video" class="field" autocomplete="off" placeholder="Paste your YouTube link"><p class="mt-1 text-xs text-ink-soft">No video yet? Leave this empty and add it later. Students see Coming soon until then.</p><label class="label mt-4" for="nl-notes">Notes and links (optional)</label><textarea id="nl-notes" name="notes" rows="4" class="field" maxlength="20000"></textarea><label class="st-check mt-4"><input type="checkbox" name="show"> Show to students</label><button type="submit" class="${BTN_MAIN} mt-4">Add lesson</button></form></details>`;
+const addLessonCard = (mods) => `<details class="mb-3 rounded-[1.25rem] border-[1.5px] border-plum-200"><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Add a lesson</h2><span class="text-sm text-ink-soft">Choose its module and place, then write the title and description</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-new-lesson" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label class="label" for="nl-module">Module</label><select id="nl-module" name="module" class="field">${mods.map((m) => `<option value="${m.number}">${m.number}. ${esc(m.title)}</option>`).join("")}</select></div><div><label class="label st-gap" for="nl-place">Where does it go?</label><select id="nl-place" name="place" class="field">${placeOptions(mods[0]?.number)}</select></div></div><label class="label mt-4" for="nl-title">Title</label><input id="nl-title" name="title" class="field" maxlength="200"><label class="label mt-4" for="nl-summary">Description</label><textarea id="nl-summary" name="summary" rows="3" class="field" maxlength="5000"></textarea><p class="mt-1 text-xs text-ink-soft">Students see this under the video.</p><label class="label mt-4" for="nl-video">Video link</label><input id="nl-video" name="video" class="field" autocomplete="off" placeholder="Paste your YouTube link"><p class="mt-1 text-xs text-ink-soft">No video yet? Leave this empty and add it later. Students see Coming soon until then. You can add slides after you press Add lesson.</p><label class="label mt-4" for="nl-notes">Notes and links (optional)</label><textarea id="nl-notes" name="notes" rows="4" class="field" maxlength="20000"></textarea><label class="st-check mt-4"><input type="checkbox" name="show"> Show to students</label><button type="submit" class="${BTN_MAIN} mt-4">Add lesson</button></form></details>`;
 document.addEventListener("change", (e) => { if (e.target.id === "nl-module") app.querySelector("#nl-place").innerHTML = placeOptions(e.target.value); });
 async function addLesson(f) {
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
@@ -1439,12 +1446,116 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-del-lesson]"); if (!b) return;
   const f = b.form, name = f.closest("details").querySelector("[data-t]").textContent;
   if (uploading()) return toast("Wait for your upload to finish first.");
-  if (!confirm(`Delete "${name}"? Its title, description, notes and students' progress on it are deleted for good. To take it down for now, untick Show to students instead.`)) return;
+  if (!confirm(`Delete "${name}"? Its title, description, notes files and students' progress on it are deleted for good. To take it down for now, untick Show to students instead.`)) return;
   b.disabled = true;
   try { await rpc("delete_lesson", { lesson: f.dataset.adLesson }); Stu.data = null; afterDelete(f); await renderAdminLessons(); toast("Lesson deleted."); }
   catch (err) { b.disabled = false; if (err.status === 401) return adminSignOut("Please log in again."); toast(err.status === 404 ? lessonProblem(err) : "That didn't delete. Please try again."); }
 });
-const uploading = () => false, afterAdd = () => {}, afterDelete = () => {};
+const uploading = () => fileUps > 0, afterAdd = () => {}, afterDelete = (f) => dropLessonFiles(f.dataset.adLesson);
+
+// ---- Slides and files, kept in a private Supabase Storage bucket ----
+const FILE_TYPES = { pdf: "application/pdf", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation", ppt: "application/vnd.ms-powerpoint", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", doc: "application/msword", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xls: "application/vnd.ms-excel", csv: "text/csv", txt: "text/plain", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", zip: "application/zip" };
+const FILE_MAX = 50 * 1024 * 1024; // the most Supabase's free plan accepts for one file
+const fileExt = (n) => (/\.([a-z0-9]{2,5})$/i.exec(n)?.[1] || "").toLowerCase();
+const fileSize = (n) => (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + " KB" : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + " MB");
+const opensInBrowser = (path) => /\.(pdf|png|jpe?g|webp|txt)$/.test(path);
+const fileInfo = (x) => `${fileExt(x.path).toUpperCase()} · ${fileSize(x.size)}`;
+const FILE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="st-ico text-plum-400" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+const fileButtons = (x) => `${opensInBrowser(x.path) ? `<button type="button" data-file-open="${esc(x.path)}" class="${BTN} text-plum-700 hover:bg-mist h-11 px-4 text-sm" aria-label="Open ${esc(x.name)}">Open</button>` : ""}<button type="button" data-file-get="${esc(x.path)}" data-name="${esc(x.name)}" class="${BTN} text-plum-700 hover:bg-mist h-11 px-4 text-sm" aria-label="Download ${esc(x.name)}">Download</button>`;
+const fileRows = (list) => `<ul class="st-files">${list.map((x) => `<li class="st-file">${FILE_ICON}<span class="st-grow"><span class="st-break font-medium">${esc(x.name)}</span><span class="block text-sm text-ink-soft">${fileInfo(x)}</span></span><span class="st-fbtns">${fileButtons(x)}</span></li>`).join("")}</ul>`;
+const moduleFiles = (d, n) => { const list = (d.files || []).filter((x) => x.module === n); return list.length ? `<div class="st-modfiles border-t border-line"><p class="text-sm font-semibold text-ink-soft">Slides and files</p>${fileRows(list)}</div>` : ""; };
+function lessonFiles(d, l) {
+  const own = (d.files || []).filter((x) => x.lesson_id === l.id), all = (d.files || []).filter((x) => x.module === l.module);
+  if (!own.length && !all.length) return "";
+  return `<h2 class="mt-8 text-xl font-semibold">Slides and files</h2>${own.length ? fileRows(own) : ""}${all.length ? `<p class="mt-4 text-sm font-semibold text-ink-soft">For all of Module ${l.module}</p>${fileRows(all)}` : ""}`;
+}
+// A link that works for 10 minutes. Supabase makes it only for people who are allowed to open the file.
+async function fileLink(path) {
+  const body = { expiresIn: 600 }, at = "/storage/v1/object/sign/course-files/" + path;
+  const r = isAdminPage(location.hash.slice(1)) ? await SB.req(at, { method: "POST", auth: true, body }) : await Stu.req(at, { method: "POST", body });
+  return SB_URL + "/storage/v1" + r.signedURL;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-file-open],[data-file-get]"); if (!b || b.disabled) return;
+  const open = b.dataset.fileOpen, path = open || b.dataset.fileGet;
+  const tab = open ? window.open("", "_blank") : null; // opened now, because phones block tabs that open later
+  b.disabled = true;
+  try {
+    let url = await fileLink(path);
+    if (!open) { const ext = "." + fileExt(path), n = b.dataset.name; url += "&download=" + encodeURIComponent(n.toLowerCase().endsWith(ext) ? n : n + ext); }
+    if (tab) { tab.opener = null; tab.location.replace(url); } else location.assign(url);
+  } catch (err) {
+    tab?.close();
+    if (err.status === 401 && !isAdminPage(location.hash.slice(1))) { Stu.clear(); renderLogin("Please log in again to carry on."); }
+    else toast("That file didn't open. Refresh the page and try again.");
+  }
+  b.disabled = false;
+});
+
+// Admin side. Files save as soon as they're uploaded, without pressing Save lesson.
+let adminFiles = null; // null: the slides SQL hasn't been run yet
+let fileUps = 0;
+addEventListener("beforeunload", (e) => { if (fileUps) { e.preventDefault(); e.returnValue = ""; } });
+const loadAdminFiles = () => SB.req("/rest/v1/course_files?select=path,module,lesson_id,name,size&order=created_at", { auth: true }).then((r) => { adminFiles = r; }, (e) => { if (e.status === 401) throw e; adminFiles = null; });
+const filesBox = (key, label) => `<div data-files="${key}" class="st-filebox"><p class="label">${label}</p><div data-files-list>${filesList(key)}</div></div>`;
+function filesList(key) {
+  if (!adminFiles) return '<p class="mt-1 text-sm text-ink-soft">Run the slides SQL in Supabase to add files here, then refresh this page.</p>';
+  const list = adminFiles.filter((x) => (x.lesson_id || String(x.module)) === key);
+  return `${list.length ? `<ul class="st-files">${list.map((x) => `<li class="st-file" data-path="${esc(x.path)}" data-name="${esc(x.name)}">${FILE_ICON}<span class="st-grow"><span class="st-break font-medium">${esc(x.name)}</span><span class="block text-sm text-ink-soft">${fileInfo(x)}</span></span><span class="st-fbtns">${opensInBrowser(x.path) ? `<button type="button" data-file-open="${esc(x.path)}" class="${BTN} hover:bg-mist h-11 px-4 text-sm">Open</button>` : `<button type="button" data-file-get="${esc(x.path)}" data-name="${esc(x.name)}" class="${BTN} hover:bg-mist h-11 px-4 text-sm">Download</button>`}<button type="button" data-file-name class="${BTN} hover:bg-mist h-11 px-4 text-sm">Rename</button><button type="button" data-file-del class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete</button></span></li>`).join("")}</ul>` : ""}<input type="file" multiple hidden data-file-in accept="${Object.keys(FILE_TYPES).map((x) => "." + x).join(",")}"><button type="button" data-file-add class="${BTN_LINE} mt-2">Upload ${list.length ? "another file" : "slides or a file"}</button><p class="mt-1 text-xs text-ink-soft">PDF, PowerPoint, Word, Excel, pictures or ZIP, up to 50 MB each. ${/^m/.test(key) ? "Students see them once this lesson is showing." : "Students see them once a lesson in this module is showing."}</p><div data-file-say role="status"></div>`;
+}
+const filesNow = (key) => app.querySelector(`[data-files="${key}"]`);
+const paintFiles = (key) => { const b = filesNow(key)?.querySelector("[data-files-list]"); if (b) b.innerHTML = filesList(key); };
+const putCourseFile = (path, file, type, onProgress) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest();
+  x.open("POST", `${SB_URL}/storage/v1/object/course-files/${path}`);
+  for (const [k, v] of Object.entries({ apikey: SB_KEY, Authorization: "Bearer " + sessionStorage.getItem("fca-admin-token"), "Content-Type": type, "x-upsert": "false" })) x.setRequestHeader(k, v);
+  x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.floor((e.loaded / e.total) * 100)); };
+  x.onload = () => { if (x.status < 300) return ok(); let d = {}; try { d = JSON.parse(x.responseText); } catch {} no(Object.assign(new Error(d.message || "refused"), { status: /jwt|exp/i.test(d.message || "") ? 401 : Number(d.statusCode) || x.status })); };
+  x.onerror = () => no(new Error("network"));
+  x.send(file);
+});
+const dropStored = (paths) => SB.req("/storage/v1/object/course-files", { method: "DELETE", auth: true, body: { prefixes: paths } });
+async function uploadFiles(key, files) {
+  const problems = []; let done = 0;
+  const say = (m, bad) => { const s = filesNow(key)?.querySelector("[data-file-say]"); if (s) s.innerHTML = m ? `<p class="mt-2 text-sm ${bad ? "text-red-700" : "text-ink-soft"}">${m}</p>` : ""; };
+  const lock = (on) => { const b = filesNow(key)?.querySelector("[data-file-add]"); if (b) b.disabled = on; };
+  fileUps++; lock(true);
+  for (const [i, file] of files.entries()) {
+    const ext = fileExt(file.name), nth = files.length > 1 ? ` (${i + 1} of ${files.length})` : "";
+    if (!FILE_TYPES[ext]) { problems.push(`${esc(file.name)}: this kind of file can't be uploaded here. Save your slides as a PDF first.`); continue; }
+    if (!file.size) { problems.push(`${esc(file.name)}: this file is empty.`); continue; }
+    if (file.size > FILE_MAX) { problems.push(`${esc(file.name)}: it's ${fileSize(file.size)}, and the most is 50 MB. Save it as a PDF, or make the pictures in it smaller.`); continue; }
+    const path = crypto.randomUUID() + "." + ext, show = (p) => say(`Uploading ${esc(file.name)}${nth}: ${p}%. Keep this page open.`);
+    try {
+      show(0); await putCourseFile(path, file, FILE_TYPES[ext], show);
+      const row = { path, module: /^m/.test(key) ? null : Number(key), lesson_id: /^m/.test(key) ? key : null, name: (file.name.slice(0, -ext.length - 1).trim() || "File").slice(0, 150), size: file.size };
+      try { await SB.req("/rest/v1/course_files", { method: "POST", auth: true, body: row, headers: { Prefer: "return=minimal" } }); }
+      catch (e) { dropStored([path]).catch(() => {}); throw e; }
+      adminFiles?.push(row); done++; Stu.data = null; paintFiles(key); lock(true);
+    } catch (e) {
+      if (e.status === 401) { fileUps--; return adminSignOut(done ? "Some files were uploaded. Log in again to add the rest." : "Please log in again, then upload the file."); }
+      problems.push(`${esc(file.name)}: ${e.message === "network" ? "the upload stopped. Check your internet and try again." : e.status === 413 ? "Supabase says it's too big. The most is 50 MB." : e.status === 404 ? "run the slides SQL in Supabase first." : "that didn't upload. Please try again."}`);
+    }
+  }
+  fileUps--; lock(false); say(problems.join("<br>"), true);
+  if (done) toast(done === 1 ? "File uploaded." : `${done} files uploaded.`);
+}
+document.addEventListener("change", (e) => { if (!e.target.matches("[data-file-in]")) return; const files = [...e.target.files]; e.target.value = ""; if (files.length) uploadFiles(e.target.closest("[data-files]").dataset.files, files); });
+document.addEventListener("click", async (e) => {
+  const add = e.target.closest("[data-file-add]"); if (add) return void add.parentElement.querySelector("[data-file-in]").click();
+  const b = e.target.closest("[data-file-name],[data-file-del]"); if (!b) return;
+  const { path, name } = b.closest("[data-path]").dataset, key = b.closest("[data-files]").dataset.files, one = "/rest/v1/course_files?path=eq." + encodeURIComponent(path);
+  const renaming = "fileName" in b.dataset; let to;
+  if (renaming) { to = (prompt("What should students see?", name) || "").trim().slice(0, 150); if (!to || to === name) return; }
+  else if (!confirm(`Delete "${name}"? Students won't be able to open it any more.`)) return;
+  b.disabled = true;
+  try {
+    if (renaming) { await SB.req(one, { method: "PATCH", auth: true, body: { name: to }, headers: { Prefer: "return=minimal" } }); adminFiles.find((x) => x.path === path).name = to; }
+    else { await dropStored([path]); await SB.req(one, { method: "DELETE", auth: true, headers: { Prefer: "return=minimal" } }); adminFiles = adminFiles.filter((x) => x.path !== path); }
+    Stu.data = null; paintFiles(key); toast(renaming ? "Renamed." : "File deleted.");
+  } catch (err) { b.disabled = false; if (err.status === 401) return adminSignOut("Please log in again."); toast("That didn't work. Please try again."); }
+});
+const dropLessonFiles = (lesson) => { const p = (adminFiles || []).filter((x) => x.lesson_id === lesson).map((x) => x.path); if (p.length) dropStored(p).catch(() => {}); };
 
 window.addEventListener("hashchange", render);
 setUser(null);
