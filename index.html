@@ -230,6 +230,122 @@ details[open]>.st-sum .st-chev{transform:rotate(225deg)}
 .st-paybar{display:block;padding:.85rem 1rem;text-align:center;font-size:15px;font-weight:500}
 .st-pays>li+li{border-top:1px solid var(--color-line)}
 </style>
+<style id="fca-hub">
+.hb-sheet{display:flex;flex-direction:column}
+.hb-ico{flex:none;width:20px;height:20px}
+.hb-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.hb-me{display:inline-flex;align-items:center;gap:.6rem;min-height:44px;padding:.25rem .75rem .25rem .25rem;margin-right:-.5rem;border-radius:99px;font-size:15px;font-weight:500}
+.hb-mename{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-faith{padding:.6rem 1rem;text-align:center;font-size:14px}
+.hb-frame{flex:1}
+.hb-frame>.st-main{max-width:none;margin:0;min-width:0}
+.hb-side{display:none}
+.hb-side a,.hb-bar a{position:relative;display:flex;align-items:center;gap:.75rem;min-height:44px;padding:.5rem .9rem;border-radius:99px;font-size:15px}
+.hb-side a:hover{background:var(--color-mist)}
+.hb-side a[aria-current]{background:#6e5a9e;color:#fff;font-weight:500}
+.hb-badge{flex:none;min-width:22px;padding:.05rem .4rem;border-radius:99px;font-size:12px;font-weight:600;line-height:20px;text-align:center}
+.hb-bar{position:fixed;inset:auto 0 0;z-index:40;display:flex;border-top-width:1px;padding:.25rem .25rem calc(.25rem + env(safe-area-inset-bottom,0px))}
+.hb-bar a{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:2px;min-height:54px;padding:.25rem 0;font-size:12px;color:var(--color-ink-soft)}
+.hb-bar a .st-grow{flex:none}
+.hb-bar a[aria-current]{color:#584782;font-weight:600}
+.hb-bar .hb-badge{position:absolute;top:0;left:calc(50% + 4px);min-width:18px;padding:0 .3rem;font-size:11px;line-height:18px}
+.hb-frame .st-main{padding-bottom:7rem}
+body:has(.hb-bar) .demo-toast{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+@media (max-width:639px){.hb-mename{display:none}.hb-me{padding-right:.25rem}}
+@media (min-width:1024px){
+  .hb-bar{display:none}.hb-frame{display:grid;grid-template-columns:232px minmax(0,1fr)}
+  .hb-side{display:flex;flex-direction:column;gap:.25rem;padding:1.5rem 1rem;border-right-width:1px}
+  .hb-frame>.st-main{max-width:1180px;padding:2.25rem 2.5rem 3rem}
+  body:has(.hb-bar) .demo-toast{bottom:20px}
+}
+.hb-head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:1rem;margin-top:.25rem}
+.hb-head .st-grow{flex:1 1 280px;overflow-wrap:anywhere}
+.hb-words{overflow-wrap:anywhere}
+.hb-tabs{display:flex;gap:.25rem;margin-top:1.5rem;overflow-x:auto;scrollbar-width:none}
+.hb-tabs a{flex:none;display:flex;align-items:center;min-height:46px;padding:0 .9rem;font-size:15px;color:var(--color-ink-soft);border-bottom:2px solid transparent}
+.hb-tabs a:hover{color:var(--color-ink)}
+.hb-tabs a[aria-current]{color:var(--color-ink);font-weight:600;border-color:#6e5a9e}
+.hb-tag{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:12px;font-weight:600;line-height:20px;white-space:nowrap}
+.hb-wait{background:var(--color-mist);color:var(--color-ink-soft)}
+.hb-face{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;background:#c4ade4;color:#2f2648;font-size:13px;font-weight:600}
+.hb-face img{width:100%;height:100%;object-fit:cover}
+.hb-small{width:26px;height:26px;font-size:10px}.hb-big{width:76px;height:76px;font-size:24px}
+.hb-empty{padding:1.5rem}
+.hb-card{padding:1.25rem}
+.hb-split,.hb-duo{display:grid;gap:2rem}
+.hb-split>*,.hb-duo>*{min-width:0}
+@media (min-width:768px){.hb-duo{grid-template-columns:1fr 1fr}}
+@media (min-width:1180px){.hb-split{grid-template-columns:minmax(0,1fr) 340px;align-items:start}}
+.hb-cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:.75rem;margin-top:1.5rem}
+.hb-cats a{display:block;height:100%;padding:1rem}
+@media (min-width:640px){.hb-cats{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+.hb-threads>li+li{border-top:1px solid var(--color-line)}
+.hb-threads{overflow:hidden}
+.hb-thread{display:flex;align-items:center;gap:.85rem;padding:.9rem 1.1rem;min-height:56px}
+.hb-thread .st-grow{overflow-wrap:anywhere}
+.hb-title .hb-ico{display:inline;width:15px;height:15px;margin-right:.3rem;vertical-align:-2px}
+.hb-n{display:inline-flex;align-items:center;gap:.3rem;white-space:nowrap}.hb-n .hb-ico{width:16px;height:16px}
+.hb-dot{flex:none;width:9px;height:9px;border-radius:50%}
+.hb-sec{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;margin-bottom:1rem}
+.hb-read{max-width:760px}
+.hb-post,.hb-reply{display:flex;gap:.85rem}.hb-post>.st-grow,.hb-reply>.st-grow{min-width:0}
+.hb-replies{display:grid;gap:1rem;margin-top:1.25rem}
+.hb-reply>.st-grow{padding:.85rem 1.1rem}
+.hb-rich{overflow-wrap:anywhere;line-height:1.6}.hb-rich>*+*{margin-top:.75em}.hb-rich ul{padding-left:1.3rem;list-style:disc}.hb-rich li+li{margin-top:.25em}
+.hb-acts{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem}
+.hb-post .hb-acts,.hb-reply .hb-acts{margin:.25rem 0 -.4rem -1rem}
+.hb-gap{gap:.6rem}
+.hb-by{display:flex;align-items:center;gap:.75rem}
+.hb-inline{display:inline-block;margin-top:.75rem;font-size:14px}
+.hb-feedback{border-color:#f2b15c}
+.hb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:1rem}
+.hb-wide{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.hb-work{padding:.6rem;min-width:0}
+.hb-work>a{display:block}
+.hb-cover{position:relative;display:grid;place-items:center;aspect-ratio:4/3;border-radius:1rem;overflow:hidden}
+.hb-cover>img,.hb-cover>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hb-cover>img:not([src]){visibility:hidden}
+.hb-cover>.hb-ico,.hb-cover>.st-ico{width:34px;height:34px}
+.hb-play{position:relative;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:rgba(47,38,72,.72);color:#fff}
+.hb-award{position:absolute;top:.6rem;left:.6rem;max-width:calc(100% - 1.2rem);padding:.15rem .7rem;border-radius:99px;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-worktitle{display:block;padding:.7rem .4rem .1rem;overflow-wrap:anywhere}
+.hb-meta{display:flex;align-items:center;gap:.5rem;padding:.3rem .4rem;min-height:44px}
+.hb-cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-media{display:grid;gap:1rem}
+.hb-media>img,.hb-media>video{max-width:100%;max-height:75vh;border-radius:1.25rem;background:var(--color-mist)}
+.hb-media>audio{width:100%}
+.hb-like[aria-pressed=true] .hb-ico{fill:#ec84b2;color:#ec84b2}
+.hb-drop{display:flex;flex-direction:column;align-items:center;gap:.25rem;width:100%;margin-top:.5rem;padding:1.5rem 1rem;border-width:2px;border-style:dashed;border-radius:1.25rem;text-align:center;cursor:pointer}
+.hb-drop:disabled{opacity:.55}
+.hb-two{display:grid;gap:.75rem}@media (min-width:640px){.hb-two{grid-template-columns:1fr 1fr}}
+.hb-choice{display:flex;gap:.75rem;padding:1rem;border-width:1.5px;border-radius:1.25rem;cursor:pointer}
+.hb-choice:has(:checked){border-color:#7a63a8;background:var(--color-mist)}
+.hb-choice input{flex:none;width:20px;height:20px;margin-top:2px;accent-color:#6b5a99}
+.hb-contest{display:block;height:100%;overflow:hidden}
+.hb-prize{display:flex;align-items:flex-start;min-height:88px;padding:.9rem;background:linear-gradient(135deg,#6e5a9e 35%,#f2b15c)}
+.hb-prize span{padding:.2rem .8rem;border-radius:99px;font-size:13px;font-weight:600;color:#2b2733;background:#fff!important}
+.hb-cbody{display:block;padding:1.1rem}
+.hb-prizebox{padding:1rem 1.25rem}
+.hb-stars{display:flex;flex-wrap:wrap;gap:1.5rem}
+.hb-stars li{display:flex;flex-direction:column;align-items:center;width:110px;text-align:center;overflow-wrap:anywhere}
+.hb-stars .hb-tag{margin:-.7rem 0 .4rem;position:relative}
+.hb-note{display:block;padding:1rem 1.1rem}.hb-note+.hb-note{margin-top:.75rem}
+.hb-noterow{display:flex;gap:.75rem;align-items:flex-start;margin-bottom:.25rem}
+.hb-clamp{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
+.hb-askin{padding:0 1.25rem 1.25rem}
+.hb-prog{display:grid;gap:1.25rem;align-items:center}
+.hb-ring{position:relative;display:grid;place-items:center;width:88px;height:88px;font-weight:600}
+.hb-ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.hb-ring circle{fill:none;stroke:#ebe5f5;stroke-width:9}.hb-ring circle+circle{stroke:#f2b15c;stroke-linecap:round}
+@media (min-width:768px){.hb-prog{grid-template-columns:auto minmax(0,1fr) auto}}
+.hb-adrow{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.hb-filter{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.hb-filter button[aria-pressed=true]{background:#6e5a9e;color:#fff;border-color:#6e5a9e}
+[data-mode=dark] .hb-ring circle:first-child{stroke:#3a3058}
+[data-mode=dark] .hb-bar a[aria-current]{color:#c4b3ea}
+[data-mode=dark] .hb-tabs a[aria-current]{border-color:#c4b3ea}
+[data-mode=dark] .hb-feedback{border-color:#a8641a}
+</style>
 </head>
 <body class="min-h-full">
 <div id="app"><p class="demo-loading">Loading Faith Creates Academy…</p></div>
@@ -352,10 +468,11 @@ function go(id) { if (location.hash.slice(1) === id) render(); else location.has
 async function render() {
   let id = location.hash.slice(1) || "home";
   if (id === "admin-students" || id === "admin-lessons") { if (!adminSignedIn()) return renderAdmin(); return id === "admin-students" ? renderAdminStudents() : renderAdminLessons(); }
+  if (ADMIN_HUB.test(id)) return adminSignedIn() ? renderHubAdmin(id) : renderAdmin();
   if (id === "login") return Stu.read() ? go("learn") : renderLogin();
   if (catchPayment(id) || id === "welcome") return renderWelcome();
   if (id === "enrol" || id === "signup") return Stu.read() && !adminSignedIn() ? go("learn") : renderEnrol();
-  if (id === "learn" || id === "account" || /^learn-m\d\dl\d\d$/.test(id)) return renderStudent(id);
+  if (isStuPage(id)) return renderStudent(id);
   if (!PAGES.has(id)) id = "home";
   if (id === "admin" || id === "admin-waitlist") return renderAdmin();
   const lesson = lessonOf(id);
@@ -1377,7 +1494,10 @@ const BTN_LINE = `${BTN} border-[1.5px] border-line bg-white text-ink hover:bg-m
 const FAITH_WA = "https://wa.me/2347087030019";
 const Stu = {
   data: null, // { me, modules, lessons, done } for the signed-in student
-  read() { try { return JSON.parse(localStorage.getItem(STU_KEY) || "null"); } catch { return null; } },
+  read() {
+    if (asFaith()) { const access = sessionStorage.getItem("fca-admin-token"); return { access, exp: Infinity, id: jwtSub(access), faith: true }; }
+    try { return JSON.parse(localStorage.getItem(STU_KEY) || "null"); } catch { return null; }
+  },
   save(d) { try { localStorage.setItem(STU_KEY, JSON.stringify({ access: d.access_token, refresh: d.refresh_token, exp: Date.now() + (d.expires_in - 60) * 1000, id: d.user.id })); } catch {} },
   clear() { this.data = null; try { localStorage.removeItem(STU_KEY); } catch {} },
   // Logins last an hour and renew themselves, so students stay signed in.
@@ -1394,15 +1514,17 @@ const Stu = {
   async req(path, opts = {}) { return SB.req(path, { ...opts, token: await this.token() }); },
   async loadAll() {
     const id = this.read()?.id;
-    const [me, modules, lessons, done, files, lengths] = await Promise.all([
+    const maybe = (e) => { if (e.status === 401) throw e; return null; }; // the Student Hub SQL may not be there yet
+    const [me, modules, lessons, done, files, lengths, hub] = await Promise.all([
       this.req("/rest/v1/students?select=*&user_id=eq." + encodeURIComponent(id || "")),
       this.req("/rest/v1/modules?select=number,title&order=number"),
       this.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position"),
       this.req("/rest/v1/progress?select=lesson_id"),
       this.req("/rest/v1/course_files?select=path,module,lesson_id,name,size&order=created_at").catch((e) => { if (e.status === 401) throw e; return []; }),
       this.req("/rest/v1/lessons?select=id,seconds").catch((e) => { if (e.status === 401) throw e; return []; }),
+      this.req("/rest/v1/rpc/hub_home", { method: "POST", body: {} }).then(async (h) => { await loadPeople(); return h; }).catch(maybe),
     ]);
-    this.data = { me: me[0] || null, modules, lessons: addLengths(lessons, lengths), files, done: new Set(done.map((d) => d.lesson_id)) };
+    this.data = { uid: id, faith: !!this.read()?.faith, hub, hubAt: Date.now(), me: me[0] || null, modules, lessons: addLengths(lessons, lengths), files, done: new Set(done.map((d) => d.lesson_id)) };
     return this.data;
   },
 };
@@ -1411,11 +1533,6 @@ const LOGO = () => { const d = document.createElement("div"); d.innerHTML = EMBE
 const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="st-ico text-ink-soft" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 const DONE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="st-ico text-emerald-600" role="img" aria-label="Completed"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>';
 const TODO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="st-ico text-plum-400" aria-hidden="true"><circle cx="12" cy="12" r="10"/></svg>';
-
-function studentShell(body) {
-  app.innerHTML = `<div class="sm:p-4 lg:p-6"><div class="sheet st-sheet overflow-clip"><header class="st-head border-b border-line px-5 sm:px-8">${LOGO()}<nav aria-label="Student" class="st-nav"><a href="#learn" class="rounded-full px-3 py-2 text-[15px] hover:bg-mist">My lessons</a><a href="#account" class="rounded-full px-3 py-2 text-[15px] hover:bg-mist">Account</a></nav></header><main id="main" class="st-main px-5 py-8 sm:px-8">${body}</main></div></div>`;
-  app.querySelectorAll(".st-nav a").forEach((a) => { if (a.getAttribute("href") === (location.hash.startsWith("#learn") ? "#learn" : location.hash)) { a.setAttribute("aria-current", "page"); a.classList.add("bg-mist", "font-medium"); } });
-}
 
 function renderLogin(note) {
   app.innerHTML = EMBEDDED_PAGES["login"];
@@ -1442,7 +1559,7 @@ async function studentLogin(f) {
   btn.disabled = true; btn.textContent = "Logging in…";
   try {
     const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password, ...(captcha ? { gotrue_meta_security: { captcha_token: captcha } } : {}) } });
-    Stu.data = null; Stu.save(d); go("learn");
+    sessionStorage.removeItem("fca-as-faith"); Stu.data = null; Stu.save(d); go("learn");
   } catch (e) {
     btn.disabled = false; btn.textContent = "Log in"; resetTurnstile(f);
     fail(e.status === 400 && e.message !== "captcha" && !/captcha/i.test(e.message) ? "That email and password didn't match. Please try again." : e.status === 429 ? "Too many tries. Wait a minute, then try again." : "We couldn't log you in just now. Check your internet and try again.");
@@ -1451,13 +1568,14 @@ async function studentLogin(f) {
 
 async function renderStudent(id) {
   if (!Stu.read()) return renderLogin();
-  const at = location.hash;
+  const at = location.hash, old = Stu.data;
+  if (old && old.uid !== Stu.read().id) Stu.data = null;
   if (!Stu.data) app.innerHTML = '<p class="demo-loading">Loading your lessons…</p>';
   let d;
-  try { d = Stu.data || (await Stu.loadAll()); }
+  try { d = Stu.data || (await Stu.loadAll()); await freshHub(d); }
   catch (e) {
     if (location.hash !== at) return;
-    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    if (e.status === 401) return stuOut();
     studentShell(`<h1 class="text-h2 font-semibold">Your lessons didn't load</h1><p class="mt-2 text-ink-soft">Check your internet connection, then try again.</p><button type="button" data-st-retry class="${BTN_MAIN} mt-6">Try again</button>`);
     return;
   }
@@ -1468,26 +1586,36 @@ async function renderStudent(id) {
     studentShell(`<h1 class="text-h2 font-semibold">Your access isn't on</h1><p class="mt-2 max-w-2xl text-ink-soft">You're logged in, but this account can't open the course right now. Message Faith to sort it out.</p><div class="mt-6 flex flex-wrap gap-3"><a href="${FAITH_WA}" target="_blank" rel="noopener" class="${BTN_MAIN}">Message Faith</a><button type="button" data-st-logout class="${BTN_LINE}">Log out</button></div>`);
     return;
   }
+  if (!HUB_PAGE.test(id)) Hub.drawn = null;
   if (id === "account") renderAccount(d);
   else if (id === "learn") renderDashboard(d);
+  else if (HUB_PAGE.test(id)) renderHub(d, id);
   else renderLesson(d, id.slice(6));
-  window.scrollTo(0, 0);
+  if (Hub.keep === null) window.scrollTo(0, 0);
 }
 
 function renderDashboard(d) {
   const open = d.lessons.filter((l) => l.published), done = open.filter((l) => d.done.has(l.id)).length;
   const next = open.find((l) => !d.done.has(l.id)), pct = open.length ? Math.round((done / open.length) * 100) : 0;
-  const first = esc((d.me?.name || "").split(" ")[0]);
+  const first = esc((d.hub ? who(d.uid).name : d.me?.name || "").split(" ")[0]);
   const card = !open.length
     ? `<h2 class="text-xl font-semibold">Your first lessons are on the way</h2><p class="mt-1 text-ink-soft">Faith is adding the videos. Here's what's coming.</p>`
-    : `<p class="text-sm text-ink-soft">${next ? (done ? "Up next" : "Start here") : "You're all caught up"}</p><h2 class="mt-1 text-xl font-semibold">${next ? esc(next.title) : "You've finished every lesson that's out so far"}</h2>${next ? `<p class="mt-1 text-sm text-ink-soft">${lessonTag(next)}${next.seconds ? ` · ${spell(next.seconds)}` : ""}</p>` : ""}<div class="st-bar mt-5" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Course progress"><i style="width:${pct}%"></i></div><p class="mt-2 text-sm text-ink-soft">${done} of ${open.length} available lessons done</p>${next ? `<a href="#learn-${next.id}" class="${BTN_MAIN} mt-5">${done ? "Continue learning" : "Start learning"}</a>` : ""}`;
+    : `<div class="hb-prog">${ring(pct)}<div><p class="text-sm text-ink-soft">${next ? (done ? "Up next" : "Start here") : "You're all caught up"}</p><h2 class="mt-1 text-xl font-semibold">${next ? esc(next.title) : "You've finished every lesson that's out so far"}</h2>${next ? `<p class="mt-1 text-sm text-ink-soft">${lessonTag(next)}${next.seconds ? ` · ${spell(next.seconds)}` : ""}</p>` : ""}<p class="mt-1 text-sm text-ink-soft">${done} of ${open.length} available lessons done${totalTime(open) ? ` · ${totalTime(open)} in total` : ""}</p></div>${next ? `<a href="#learn-${next.id}" class="${BTN_MAIN}">${done ? "Continue learning" : "Start learning"}</a>` : ""}</div>`;
+  studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section>${d.hub ? dashExtras(d) : courseList(d, next, open)}`);
+}
+const ring = (pct) => `<div class="hb-ring" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Course progress"><svg viewBox="0 0 88 88" aria-hidden="true"><circle cx="44" cy="44" r="38"/>${pct ? `<circle cx="44" cy="44" r="38" pathLength="100" stroke-dasharray="${pct} 100"/>` : ""}</svg><span>${pct}%</span></div>`;
+function renderLessons(d) {
+  const open = d.lessons.filter((l) => l.published);
+  studentShell(courseList(d, open.find((l) => !d.done.has(l.id)), open, true));
+}
+function courseList(d, next, open, page) {
   const openMod = next?.module || d.modules[0]?.number;
   const mods = d.modules.map((m) => {
     const ls = d.lessons.filter((l) => l.module === m.number), out = ls.filter((l) => l.published), dn = out.filter((l) => d.done.has(l.id)).length;
     const status = !out.length ? "Coming soon" : dn === ls.length ? "Completed" : `${dn} of ${ls.length} done`;
     return `<li class="rounded-[1.25rem] border border-line"><details${m.number === openMod ? " open" : ""}><summary class="st-sum"><span class="st-num bg-plum-100 text-plum-800">${m.number}</span><span class="st-grow"><h3 class="font-semibold">${esc(m.title)}</h3><span class="text-sm text-ink-soft">${ls.length} lesson${ls.length === 1 ? "" : "s"}${totalTime(out) ? ` · ${totalTime(out)}${out.length < ls.length ? " so far" : ""}` : ""} · ${status}</span></span><span class="st-chev" aria-hidden="true"></span></summary><ul class="st-list border-t border-line">${ls.map((l) => lessonRow(l, d)).join("")}</ul>${moduleFiles(d, m.number)}</details></li>`;
   }).join("");
-  studentShell(`<h1 class="text-h2 font-semibold">Welcome${done ? " back" : ""}${first ? ", " + first : ""}</h1><section class="st-next mt-6 rounded-[var(--radius-card)] border-[1.5px] border-plum-200 p-6">${card}</section><h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2>${totalTime(open) ? `<p class="mt-1 text-ink-soft">${open.length} lesson${open.length === 1 ? "" : "s"} ready to watch · ${totalTime(open)} in total</p>` : ""}<ol class="mt-5 space-y-3">${mods}</ol>`);
+  return `${page ? '<h1 class="text-h2 font-semibold">AI Content Creation</h1>' : '<h2 class="mt-12 text-2xl font-semibold">AI Content Creation</h2>'}${totalTime(open) ? `<p class="mt-1 text-ink-soft">${open.length} lesson${open.length === 1 ? "" : "s"} ready to watch · ${totalTime(open)} in total</p>` : ""}<ol class="mt-5 space-y-3">${mods}</ol>`;
 }
 function lessonRow(l, d, current) {
   if (!l.published) return `<li><span class="st-row text-ink-soft">${LOCK}<span class="st-grow">${esc(l.title)}</span><span class="st-soon">Coming soon</span></span></li>`;
@@ -1555,9 +1683,9 @@ async function renderLesson(d, lid) {
   if (!l || !l.published) { toast("That lesson isn't out yet."); return go("learn"); }
   const open = d.lessons.filter((x) => x.published), i = open.indexOf(l), prev = open[i - 1], next = open[i + 1];
   const list = d.modules.filter((m) => d.lessons.some((x) => x.module === m.number && x.published)).map((m) => `<p class="st-mod text-sm font-semibold text-ink-soft">${m.number}. ${esc(m.title)}</p><ul>${d.lessons.filter((x) => x.module === m.number).map((x) => lessonRow(x, d, x === l)).join("")}</ul>`).join("");
-  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}${l.seconds ? ` · ${spell(l.seconds)}` : ""}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div data-st-drive></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}${lessonFiles(d, l)}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
+  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}${l.seconds ? ` · ${spell(l.seconds)}` : ""}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div data-st-drive></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}${lessonFiles(d, l)}<div data-st-notes></div>${d.hub ? "<div data-hb-talk></div>" : ""}<nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#lessons" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
   if (matchMedia("(min-width:1024px)").matches) app.querySelector(".st-side details").open = true;
-  paintDone(d, l);
+  paintDone(d, l); if (d.hub) lessonTalk(l);
   const box = app.querySelector("[data-st-video]");
   const say = (msg, retry) => { box.innerHTML = `<p>${msg}</p>${retry ? `<button type="button" data-st-reload class="${BTN_MAIN}">Try again</button>` : ""}`; };
   const load = async () => {
@@ -1588,7 +1716,7 @@ async function renderLesson(d, lid) {
       if (c.notes) app.querySelector("[data-st-notes]").innerHTML = `<h2 class="mt-8 text-xl font-semibold">Notes</h2><p class="mt-2 st-notes">${esc(c.notes).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener" class="text-plum-700 underline">${u}</a>`)}</p>`;
     } catch (e) {
       if (!box.isConnected) return;
-      if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+      if (e.status === 401) return stuOut();
       if (e.status === 403) { Stu.data = null; return renderStudent("learn"); }
       say("The video didn't load. Check your internet connection.", true);
     }
@@ -1612,13 +1740,13 @@ async function markDone(btn) {
     if (btn.isConnected) paintDone(d, l);
   } catch (e) {
     btn.disabled = false;
-    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    if (e.status === 401) return stuOut();
     toast("That didn't save. Check your internet and try again.");
   }
 }
 
 function renderAccount(d) {
-  studentShell(`<div class="st-narrow"><h1 class="text-h2 font-semibold">Account</h1><p class="mt-2 text-ink-soft">${esc(d.me?.name || "")}<br>${esc(d.me?.email || "")}</p><section class="mt-8 rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Choose your own password</h2><form data-st-password novalidate><label for="st-new" class="label mt-4">New password</label><input id="st-new" type="password" autocomplete="new-password" class="field" maxlength="72"><p class="mt-1 text-xs text-ink-soft">At least 8 characters.</p><button type="submit" class="${BTN_PLUM} mt-5">Save password</button></form></section><button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button></div>`);
+  studentShell(`<div class="st-narrow"><h1 class="text-h2 font-semibold">Account</h1><p class="mt-2 text-ink-soft">${d.faith ? "You're using your admin login." : `${d.hub ? "" : esc(d.me?.name || "") + "<br>"}${esc(d.me?.email || "")}`}</p>${d.hub ? profileCard(who(d.uid)) : ""}${d.faith ? "" : `<section class="mt-8 rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Choose your own password</h2><form data-st-password novalidate><label for="st-new" class="label mt-4">New password</label><input id="st-new" type="password" autocomplete="new-password" class="field" maxlength="72"><p class="mt-1 text-xs text-ink-soft">At least 8 characters.</p><button type="submit" class="${BTN_PLUM} mt-5">Save password</button></form></section><button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button>`}</div>`);
   addPasswordToggles(app);
 }
 async function savePassword(f) {
@@ -1629,7 +1757,7 @@ async function savePassword(f) {
   btn.disabled = true;
   try { await Stu.req("/auth/v1/user", { method: "PUT", body: { password: inp.value } }); inp.value = ""; toast("Your new password is saved."); }
   catch (e) {
-    if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); }
+    if (e.status === 401) return stuOut();
     fail(e.status === 422 ? "Please choose a different, stronger password." : "That didn't save. Check your internet and try again.");
   }
   btn.disabled = false;
@@ -1643,15 +1771,17 @@ document.addEventListener("click", (e) => {
   Stu.clear(); toast("You've logged out."); go("login");
 });
 document.addEventListener("submit", (e) => {
-  const f = e.target, fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.id === "ad-enrol" ? saveEnrol : f.dataset.payStart ? startPay : f.dataset.payClaim ? claimPay : f.dataset.payRef ? findRef : f.dataset.adLesson ? saveLesson : f.id === "ad-new-lesson" ? addLesson : null;
+  const f = e.target; if (f.dataset.hub) return;
+  const fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.id === "ad-enrol" ? saveEnrol : f.dataset.payStart ? startPay : f.dataset.payClaim ? claimPay : f.dataset.payRef ? findRef : f.dataset.adLesson ? saveLesson : f.id === "ad-new-lesson" ? addLesson : null;
   if (!fn) return;
   e.preventDefault(); e.stopImmediatePropagation(); fn(f);
 }, true);
 
 // ---- Admin: students and lessons ----
+const adBadge = (n) => (n ? ` <span class="hb-badge bg-apricot-400 text-ink">${n}</span>` : "");
 function adminNav(current) {
   const item = (h, t) => `<li><a ${h === current ? 'aria-current="page" ' : ""}class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] ${h === current ? "bg-plum-600 text-white" : "hover:bg-mist"}" href="#${h}">${t}</a></li>`;
-  return `<div class="shrink-0"><p class="px-3 text-xs font-semibold text-ink-soft">Admin</p><ul class="mt-1 flex gap-1 lg:flex-col">${item("admin", "Waitlist")}${item("admin-students", "Students")}${item("admin-lessons", "Lessons")}<li><a class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist" href="#admin-messages" data-scroll-msgs="1">Messages</a></li><li><button type="button" data-logout class="w-full text-left whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist">Log out</button></li></ul></div>`;
+  return `<div class="shrink-0"><p class="px-3 text-xs font-semibold text-ink-soft">Admin</p><ul class="mt-1 flex gap-1 lg:flex-col">${item("admin", "Waitlist")}${item("admin-students", "Students")}${item("admin-lessons", "Lessons")}${item("admin-assignments", "Assignments" + adBadge(hubAd?.works.filter(needsLook).length))}${item("admin-announcements", "Announcements")}${item("admin-contests", "Contests")}${item("admin-community", "Community" + adBadge(new Set(hubAd?.reports.map((r) => r.item)).size))}<li><a class="flex items-center justify-between gap-3 whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist" href="#admin-messages" data-scroll-msgs="1">Messages</a></li><li><button type="button" data-logout class="w-full text-left whitespace-nowrap rounded-full px-3 py-2 text-[15px] hover:bg-mist">Log out</button></li></ul></div>`;
 }
 function adminPage(id, title, sub) {
   app.innerHTML = EMBEDDED_PAGES["admin-waitlist"];
@@ -1974,7 +2104,7 @@ document.addEventListener("click", async (e) => {
     if (tab) { tab.opener = null; tab.location.replace(url); } else location.assign(url);
   } catch (err) {
     tab?.close();
-    if (err.status === 401 && !isAdminPage(location.hash.slice(1))) { Stu.clear(); renderLogin("Please log in again to carry on."); }
+    if (err.status === 401 && !isAdminPage(location.hash.slice(1))) stuOut();
     else toast("That file didn't open. Refresh the page and try again.");
   }
   b.disabled = false;
@@ -2147,6 +2277,482 @@ async function saveLength(f, v, typed) {
   } catch { if (l) l.waiting = false; paintLengths(); toast("The lesson is saved, but its length isn't. Press Save lesson again."); }
 }
 
+// ---- Student Hub: shell, community, assignments, contests and notifications ----
+const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hb-ico" aria-hidden="true">${d}</svg>`;
+const ICO = {
+  learn: svg('<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>'),
+  lessons: svg('<circle cx="12" cy="12" r="10"/><path d="m10 8 6 4-6 4z"/>'),
+  assignments: svg('<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'),
+  community: svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>'),
+  notifications: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
+  account: svg('<circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/>'),
+  contact: svg('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>'),
+  heart: svg('<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'),
+  chat: svg('<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'),
+  pin: svg('<path d="M12 17v5M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>'),
+  upload: svg('<path d="M4 14.9A7 7 0 1 1 15.7 8h1.8a4.5 4.5 0 0 1 2.5 8.2"/><path d="M12 12v9M8 16l4-4 4 4"/>'),
+  play: svg('<path d="m6 3 14 9-14 9z"/>'), file: FILE_ICON, link: svg('<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>'),
+};
+const LINE_S = `${BTN} border-[1.5px] border-line bg-white text-ink hover:bg-mist h-11 px-4 text-sm`;
+const QUIET = `${BTN} text-ink-soft hover:bg-mist h-11 px-4 text-sm`;
+const LINK = "font-medium text-plum-700 underline";
+const UID = "[0-9a-f]{8}-[0-9a-f-]{27}";
+const HUB_PAGE = new RegExp(`^(lessons|assignments|community|projects|share|creators|contests|hub|notifications|hub-[a-z-]{2,40}|(assignment|work|edit|contest|thread)-${UID})$`);
+const ADMIN_HUB = new RegExp(`^admin-(assignments|announcements|contests|community|work-${UID})$`);
+const isStuPage = (id) => id === "learn" || id === "account" || /^learn-m\d\dl\d\d$/.test(id) || HUB_PAGE.test(id);
+const onAdmin = () => isAdminPage(location.hash.slice(1));
+const call = (name, body = {}) => (onAdmin() ? rpc(name, body) : Stu.req("/rest/v1/rpc/" + name, { method: "POST", body }));
+
+// Faith can open the student side with the admin login, to answer questions as the trainer.
+const jwtSub = (t) => { try { return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub; } catch { return null; } };
+const asFaith = () => adminSignedIn() && isStuPage(location.hash.slice(1)) && (sessionStorage.getItem("fca-as-faith") === "1" || !localStorage.getItem(STU_KEY));
+function stuOut() {
+  if (onAdmin() || sessionStorage.getItem("fca-as-faith") || Stu.data?.faith) { Stu.data = null; sessionStorage.removeItem("fca-as-faith"); return adminSignOut("Please log in again."); }
+  Stu.clear(); renderLogin("Please log in again to carry on.");
+}
+
+const Hub = { people: new Map(), at: 0, drawn: null, keep: null };
+const again = () => { Hub.keep = scrollY; render(); }; // shows the page again without jumping to the top
+const who = (id) => Hub.people.get(id) || { id, name: "A former student", bio: "", photo: null };
+const loadPeople = async () => { Hub.people = new Map((await call("hub_people")).map((p) => [p.id, p])); Hub.at = Date.now(); };
+const isMe = (id) => Stu.read()?.id === id;
+const face = (p, big) => `<span class="hb-face${big ? " " + big : ""}" aria-hidden="true">${p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc((p.name.match(/\S+/g) || ["?"]).slice(0, 2).map((w) => [...w][0]).join("").toUpperCase())}</span>`;
+const byline = (p) => `<span class="font-medium text-ink">${esc(p.name)}</span>${p.faith ? ' <span class="hb-tag bg-plum-600 text-white">Trainer</span>' : ""}`;
+const LAGOS = "Africa/Lagos";
+const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: LAGOS });
+const dayTime = (t) => `${day(t)}, ${new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: LAGOS })} Lagos time`;
+const ago = (t) => { const m = Math.floor((Date.now() - new Date(t)) / 60000); return m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.floor(m / 60)} hr ago` : m < 2880 ? "yesterday" : day(t); };
+const count = (n, one, many) => `${n} ${n === 1 ? one : many || one + "s"}`;
+// Plain text with **bold**, links and "- " lists. Everything is escaped first.
+function rich(t) {
+  const line = (x) => esc(x).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, (u) => `<a href="${u}" target="_blank" rel="noopener nofollow" class="${LINK}">${u}</a>`).replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>");
+  return String(t || "").replace(/\r/g, "").split(/\n{2,}/).map((b) => {
+    let out = "", list = [];
+    const flush = () => { if (list.length) out += `<ul>${list.map((x) => `<li>${line(x)}</li>`).join("")}</ul>`; list = []; };
+    const text = []; const say = () => { if (text.length) out += `<p>${text.map(line).join("<br>")}</p>`; text.length = 0; };
+    for (const l of b.split("\n")) { const m = /^\s*[-*•]\s+(.+)/.exec(l); if (m) { say(); list.push(m[1]); } else if (l.trim()) { flush(); text.push(l); } }
+    say(); flush(); return out;
+  }).join("");
+}
+const textOf = (t) => String(t || "").replace(/\*\*/g, "").replace(/^\s*[-*•]\s+/gm, "").replace(/\s+/g, " ").trim();
+const STATUS = { submitted: ["Waiting for feedback", "hb-wait"], reviewed: ["Reviewed", "bg-plum-100 text-plum-800"], revise: ["Needs changes", "bg-apricot-100 text-apricot-700"], approved: ["Approved", "st-live"] };
+const pill = (s) => `<span class="hb-tag ${STATUS[s][1]}">${STATUS[s][0]}</span>`;
+const TABS = [["community", "Discover"], ["hub", "Discussions"], ["projects", "Projects"], ["creators", "Creators"], ["contests", "Contests"]];
+const tabs = (on) => `<nav aria-label="Community" class="hb-tabs border-b border-line">${TABS.map(([h, t]) => `<a href="#${h}"${h === on ? ' aria-current="page"' : ""}>${t}</a>`).join("")}</nav>`;
+const head = (title, sub, act = "") => `<div class="hb-head"><div class="st-grow"><h1 class="text-h2 font-semibold">${title}</h1>${sub ? `<p class="mt-2 text-ink-soft">${sub}</p>` : ""}</div>${act}</div>`;
+const empty = (title, sub, act = "") => `<div class="hb-empty rounded-[1.25rem] border border-line"><p class="font-semibold">${title}</p><p class="mt-1 text-ink-soft">${sub}</p>${act}</div>`;
+const field = (id, label, input, hint) => `<div class="mt-4"><label for="${id}" class="label">${label}</label>${input}${hint ? `<p class="mt-1 text-xs text-ink-soft">${hint}</p>` : ""}</div>`;
+const area = (id, name, rows, max, value = "") => `<textarea id="${id}" name="${name}" rows="${rows}" maxlength="${max}" class="field">${esc(value)}</textarea>`;
+const text = (id, name, max, value = "", more = "") => `<input id="${id}" name="${name}" maxlength="${max}" class="field" autocomplete="off" value="${esc(value)}" ${more}>`;
+
+const NAV = [["learn", "Dashboard", "Home"], ["lessons", "Lessons", "Lessons"], ["assignments", "Assignments", "Tasks"], ["community", "Community", "Community"], ["notifications", "Notifications", "Alerts"]];
+function studentShell(body, on) {
+  const d = Stu.data, hub = d?.hub, me = d && hub ? who(Stu.read()?.id) : { name: d?.me?.name || "You", photo: null }, full = !!d;
+  const id = location.hash.slice(1); on ||= /^learn-/.test(id) ? "lessons" : id;
+  const badge = (h) => { const n = !hub ? 0 : h === "notifications" ? hub.unread : h === "assignments" && !d.faith ? hub.todo : 0; return n ? `<span class="hb-badge bg-apricot-400 text-ink"><span aria-hidden="true">${n > 99 ? "99+" : n}</span><span class="hb-sr"> ${h === "notifications" ? "unread" : "to do"}</span></span>` : ""; };
+  const items = NAV.filter(([h]) => hub || h === "learn" || h === "lessons");
+  const a = (h, label, icon) => `<a href="#${h}" data-nav="${h}"${h === on ? ' aria-current="page"' : ""}>${ICO[icon || h]}<span class="st-grow">${label}</span>${badge(h)}</a>`;
+  app.innerHTML = `<div class="sm:p-4 lg:p-6"><div class="sheet st-sheet hb-sheet overflow-clip"><header class="st-head border-b border-line px-5 sm:px-8">${LOGO()}${full ? `<a href="#account" class="hb-me hover:bg-mist" aria-label="Your account">${face(me)}<span class="hb-mename">${esc(me.name)}</span></a>` : ""}</header>${d?.faith ? `<p class="hb-faith bg-plum-600 text-white">You're in the Student Hub as Faith. <a href="#admin-community" class="font-medium underline">Back to admin</a></p>` : ""}<div class="${full ? "hb-frame" : ""}">${full ? `<nav aria-label="Student" class="hb-side border-line">${items.map(([h, t]) => a(h, t)).join("")}${d.faith ? "" : `<a href="${FAITH_WA}" target="_blank" rel="noopener">${ICO.contact}<span class="st-grow">Message Faith</span></a>`}${a("account", "Account")}</nav>` : ""}<main id="main" class="st-main px-5 py-8 sm:px-8">${body}</main></div></div></div>${full ? `<nav aria-label="Student" class="hb-bar bg-white border-line">${items.map(([h, , t]) => a(h, t)).join("")}</nav>` : ""}`;
+  const t = app.querySelector(".hb-tabs [aria-current]"); if (t) t.parentElement.scrollLeft = t.offsetLeft - t.parentElement.offsetLeft - 60;
+}
+// Opens one page: shows it only if the person is still there when it arrives.
+async function hubPage(on, get, paint) {
+  const at = location.hash;
+  if (Hub.drawn !== at) Hub.keep = null;
+  if (!app.querySelector(".hb-frame") || Hub.drawn !== at) studentShell('<p class="text-ink-soft" role="status">Loading…</p>', on);
+  Hub.drawn = at;
+  try {
+    const r = await get();
+    if (location.hash !== at) return;
+    const seen = JSON.stringify(r).match(/"user":"[^"]+"/g) || [];
+    if (seen.some((u) => !Hub.people.has(u.slice(8, -1))) && Date.now() - Hub.at > 20000) { await loadPeople(); if (location.hash !== at) return; }
+    studentShell(paint(r), on); showMedia(app);
+    if (Hub.keep !== null) { window.scrollTo(0, Hub.keep); Hub.keep = null; }
+  } catch (e) {
+    if (location.hash !== at) return;
+    if (e.status === 401) return stuOut();
+    if (e.status === 403) { Stu.data = null; return go("learn"); }
+    if (!e.status && e instanceof TypeError === false) console.error(e);
+    studentShell(e.message === "gone" ? empty("This isn't here any more", "It may have been deleted or made private.", `<a href="#community" class="${BTN_LINE} mt-5">Go to the community</a>`) : empty("This page didn't load", "Check your internet connection, then try again.", `<button type="button" data-st-retry class="${BTN_MAIN} mt-5">Try again</button>`), on);
+  }
+}
+// Keeps the numbers in the menu right
+async function freshHub(d) {
+  if (!d.hub || Date.now() - d.hubAt < 15000) return;
+  d.hubAt = Date.now();
+  try { d.hub = await call("hub_home"); } catch (e) { if (e.status === 401) throw e; }
+}
+function renderHub(d, id) {
+  if (id === "lessons") return renderLessons(d);
+  if (!d.hub) return go("learn");
+  const [, kind, key] = new RegExp(`^(assignment|work|edit|contest|thread)-(${UID})$`).exec(id) || [];
+  if (id === "assignments") return hubPage("assignments", () => call("hub_my_assignments"), paintAssignments);
+  if (id === "notifications") return hubPage("notifications", async () => { const r = await call("hub_my_notices"); d.hub.unread = 0; return r; }, paintNotices);
+  if (id === "community") return hubPage("community", () => Promise.all([call("hub_gallery"), call("hub_creators"), call("hub_contest_list"), call("hub_discussions")]), paintDiscover);
+  if (id === "projects") return hubPage("community", () => call("hub_gallery"), paintProjects);
+  if (id === "creators") return hubPage("community", () => call("hub_creators"), paintCreators);
+  if (id === "contests") return hubPage("community", () => call("hub_contest_list"), paintContests);
+  if (id === "share") return hubPage("community", async () => null, () => `<p class="text-sm text-ink-soft"><a href="#projects" class="${LINK}">Projects</a></p>${head("Share your work", "Show your classmates something you made. They can like it and leave comments.")}<div class="hb-card mt-6 rounded-[1.25rem] border border-line">${workForm({}, null)}</div>`);
+  if (kind === "assignment") return hubPage("assignments", () => call("hub_my_assignments").then((l) => { const a = l.find((x) => x.id === key); if (!a) throw new Error("gone"); return a; }), (a) => paintAssignment(a, d));
+  if (kind === "work") return hubPage("community", () => call("hub_work", { work: key }), paintWork);
+  if (kind === "edit") return hubPage("community", () => call("hub_work", { work: key }).then((r) => { if (!isMe(r.work.user)) throw new Error("gone"); return r; }), ({ work: w }) => `<p class="text-sm text-ink-soft"><a href="#work-${w.id}" class="${LINK}">Back to your project</a></p>${head("Edit your project")}<div class="hb-card mt-6 rounded-[1.25rem] border border-line">${workForm({}, w)}</div>`);
+  if (kind === "contest") return hubPage("community", () => call("hub_contest", { contest: key }), paintContest);
+  if (kind === "thread") return hubPage("community", () => call("hub_thread", { thread: key }), (r) => paintThread(r, d));
+  const cat = id === "hub" ? null : id.slice(4);
+  return hubPage("community", () => call("hub_discussions", { in_category: cat }), (r) => paintDiscussions(r, cat));
+}
+
+// ---- Discussions ----
+const threadRow = (t, cats) => { const p = who(t.user); return `<li><a href="#thread-${t.id}" class="hb-thread hover:bg-mist">${face(p)}<span class="st-grow"><span class="hb-title font-semibold">${t.pinned ? `<span class="text-apricot-700" title="Pinned">${ICO.pin}<span class="hb-sr">Pinned. </span></span>` : ""}${esc(t.title)}${t.hidden ? ' <span class="hb-tag hb-wait">Hidden</span>' : ""}</span><span class="block text-sm text-ink-soft">${esc(p.name)}${cats ? ` in ${esc(cats.find((c) => c.slug === t.category)?.name || "")}` : ""} · ${ago(t.last_at)}</span></span><span class="hb-n text-sm text-ink-soft">${ICO.chat}${t.replies}<span class="hb-sr"> replies</span></span></a></li>`; };
+const threadList = (list, cats) => `<ul class="hb-threads rounded-[1.25rem] border border-line">${list.map((t) => threadRow(t, cats)).join("")}</ul>`;
+function postForm(cats, cat, lesson) {
+  const open = cats.filter((c) => !c.faith_only);
+  return `<form data-hub="post" novalidate${lesson ? ` data-lesson="${lesson}"` : ""}>${cat ? `<input type="hidden" name="category" value="${cat}">` : field("po-cat", "Category", `<select id="po-cat" name="category" class="field">${open.map((c) => `<option value="${c.slug}">${esc(c.name)}</option>`).join("")}</select>`)}${field("po-title", lesson ? "Your question" : "Title", text("po-title", "title", 150))}${field("po-body", lesson ? "More details" : "Post", area("po-body", "body", 5, 8000))}<button type="submit" class="${BTN_PLUM} mt-5">${lesson ? "Ask question" : "Post"}</button></form>`;
+}
+function paintDiscussions({ categories: cats, threads }, slug) {
+  const cat = cats.find((c) => c.slug === slug), more = threads.length > 30, list = threads.slice(0, 30);
+  if (slug && !cat) return empty("This category isn't here", "Pick another one.", `<a href="#hub" class="${BTN_LINE} mt-5">All discussions</a>`);
+  const canPost = !cat || !cat.faith_only || Stu.data?.faith;
+  const top = cat ? `<p class="text-sm text-ink-soft"><a href="#hub" class="${LINK}">Discussions</a></p>${head(esc(cat.name), esc(cat.about))}` : `${head("Student Hub", "Ask questions, share progress and celebrate wins with other students.")}${tabs("hub")}<ul class="hb-cats">${cats.map((c) => `<li><a href="#hub-${c.slug}" class="rounded-[1.25rem] border border-line hover:bg-mist"><span class="font-semibold">${esc(c.name)}</span><span class="block mt-1 text-sm text-ink-soft">${esc(c.about)}</span><span class="block mt-2 text-xs text-ink-soft">${count(c.posts, "post")}</span></a></li>`).join("")}</ul>`;
+  return `${top}<div class="${canPost ? "hb-split" : ""} mt-8"><section>${cat ? "" : '<h2 class="text-xl font-semibold mb-4">Latest conversations</h2>'}${list.length ? threadList(list, cat ? null : cats) : empty("Nothing here yet", cat?.faith_only ? "Faith's updates will appear here." : "Be the first to start a conversation.")}${more ? `<button type="button" data-more="${cat ? slug : ""}" data-skip="30" class="${BTN_LINE} mt-4">Show more</button>` : ""}</section>${canPost ? `<section class="hb-card rounded-[1.25rem] border border-line"><h2 class="text-xl font-semibold">${cat ? "New post" : "Start a conversation"}</h2>${postForm(cats, cat?.slug)}</section>` : ""}</div>`;
+}
+const postActs = (kind, x) => { const faith = Stu.data?.faith, mine = isMe(x.user); return `<div class="hb-acts">${kind === "thread" && faith ? `<button type="button" data-mod="pin" data-kind="thread" data-id="${x.id}" data-on="${!x.pinned}" class="${QUIET}">${x.pinned ? "Unpin" : "Pin"}</button>` : ""}${faith && !mine ? `<button type="button" data-mod="hide" data-kind="${kind}" data-id="${x.id}" data-on="${!x.hidden}" class="${QUIET}">${x.hidden ? "Show again" : "Hide"}</button>` : ""}${(mine || faith) && kind !== "work" ? `<button type="button" data-drop="${kind}" data-id="${x.id}" class="${QUIET}">Delete</button>` : ""}${!mine && !faith ? `<button type="button" data-report="${kind}" data-id="${x.id}" class="${QUIET}">Report</button>` : ""}</div>`; };
+const replyItem = (r) => { const p = who(r.user); return `<li class="hb-reply">${face(p)}<div class="st-grow rounded-[1.25rem] ${p.faith ? "bg-plum-50" : "border border-line"}"><p class="text-sm text-ink-soft">${byline(p)} · ${ago(r.created_at)}${r.hidden ? ' <span class="hb-tag hb-wait">Hidden from students</span>' : ""}</p><div class="hb-rich mt-1">${rich(r.body)}</div>${postActs("reply", r)}</div></li>`; };
+const replies = (list, key, id, words) => `<section class="mt-10"><h2 class="text-xl font-semibold">${list.length ? count(list.length, words[0], words[1]) : words[2]}</h2>${list.length ? `<ul class="hb-replies">${list.map(replyItem).join("")}</ul>` : ""}<form data-hub="reply" data-${key}="${id}" novalidate>${field("re-body", words[3], area("re-body", "body", 4, 4000))}<button type="submit" class="${BTN_PLUM} mt-4">${words[4]}</button></form></section>`;
+const CAT_NAMES = { announcements: "Announcements", introductions: "Introductions", general: "General Discussions", "course-questions": "Course Questions", "technical-support": "Technical Support", "student-wins": "Student Wins", "project-feedback": "Project Feedback" };
+function paintThread({ thread: t, replies: list }, d) {
+  const p = who(t.user), l = t.lesson && d.lessons.find((x) => x.id === t.lesson);
+  return `<div class="hb-read"><p class="text-sm text-ink-soft"><a href="#hub" class="${LINK}">Discussions</a> / <a href="#hub-${t.category}" class="${LINK}">${esc(CAT_NAMES[t.category] || "Posts")}</a></p><h1 class="mt-2 text-h2 font-semibold hb-words">${esc(t.title)}</h1>${l ? `<p class="mt-2 text-sm text-ink-soft">About the lesson <a href="#learn-${l.id}" class="${LINK}">${esc(l.title)}</a></p>` : ""}<div class="hb-post mt-5">${face(p)}<div class="st-grow"><p class="text-sm text-ink-soft">${byline(p)} · ${ago(t.created_at)}${t.hidden ? ' <span class="hb-tag hb-wait">Hidden from students</span>' : ""}</p><div class="hb-rich mt-2">${rich(t.body)}</div>${postActs("thread", t)}</div></div>${replies(list, "thread", t.id, ["reply", "replies", "No replies yet", "Your reply", "Reply"])}</div>`;
+}
+
+// ---- Student work: pictures, videos, files and links ----
+const WORK_TYPES = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", pdf: "application/pdf", zip: "application/zip" };
+const WORK_MAX = 25 * 1024 * 1024;
+const kindOf = (path) => (WORK_TYPES[fileExt(path)] || "").split("/")[0];
+const youtubeId = (u) => /^https:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/.exec(u || "")?.[1];
+const siteOf = (u) => { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return "link"; } };
+const signed = new Map(); // links to private files last an hour
+async function signFiles(paths) {
+  const need = [...new Set(paths)].filter((p) => !(signed.get(p)?.until > Date.now()));
+  if (need.length) {
+    const o = { method: "POST", body: { expiresIn: 3600, paths: need } }, at = "/storage/v1/object/sign/student-work";
+    for (const r of onAdmin() ? await SB.req(at, { ...o, auth: true }) : await Stu.req(at, o)) if (r.signedURL) signed.set(r.path, { url: SB_URL + "/storage/v1" + r.signedURL, until: Date.now() + 3300000 });
+  }
+  return (p) => signed.get(p)?.url;
+}
+async function showMedia(root) {
+  const els = [...root.querySelectorAll("[data-media]")]; if (!els.length) return;
+  try { const url = await signFiles(els.map((e) => e.dataset.media)); els.forEach((e) => { const u = url(e.dataset.media); if (u) e.src = u + (e.tagName === "VIDEO" ? "#t=0.1" : ""); }); } catch {}
+}
+function cover(w) {
+  const f = w.files.find((x) => kindOf(x.path) === "image") || w.files.find((x) => kindOf(x.path) === "video"), yt = youtubeId(w.link);
+  return `<span class="hb-cover bg-plum-100 text-plum-700">${f ? (kindOf(f.path) === "image" ? `<img data-media="${esc(f.path)}" alt="">` : `<video data-media="${esc(f.path)}" muted playsinline preload="metadata" tabindex="-1"></video><span class="hb-play">${ICO.play}</span>`) : yt ? `<img src="https://i.ytimg.com/vi/${yt}/hqdefault.jpg" alt=""><span class="hb-play">${ICO.play}</span>` : w.link ? ICO.link : ICO.file}${w.award ? `<span class="hb-award bg-apricot-400 text-ink">${esc(w.award)}</span>` : ""}</span>`;
+}
+const workCard = (w, extra) => { const p = who(w.user); return `<li class="hb-work rounded-[1.25rem] border border-line"><a href="#work-${w.id}">${cover(w)}<span class="hb-worktitle font-semibold">${esc(w.title)}</span></a><div class="hb-meta text-sm text-ink-soft">${face(p, "hb-small")}<span class="st-grow hb-cut">${esc(p.name)}</span>${extra || `<span class="hb-n">${ICO.heart}${w.likes}<span class="hb-sr"> likes</span></span><span class="hb-n">${ICO.chat}${w.comments}<span class="hb-sr"> comments</span></span>`}</div></li>`; };
+function workMedia(w) {
+  const yt = youtubeId(w.link), alt = `alt="${esc(w.title)}"`;
+  return `<div class="hb-media">${w.files.map((f) => ({ image: `<img data-media="${esc(f.path)}" ${alt}>`, video: `<video data-media="${esc(f.path)}" controls playsinline preload="metadata" aria-label="${esc(f.name)}"></video>`, audio: `<audio data-media="${esc(f.path)}" controls aria-label="${esc(f.name)}"></audio>` })[kindOf(f.path)] || "").join("")}${yt ? `<div class="st-video bg-plum-900"><iframe src="https://www.youtube-nocookie.com/embed/${yt}?rel=0" title="${esc(w.title)}" allowfullscreen allow="encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>` : ""}</div>${w.files.length ? `<ul class="st-files">${w.files.map((f) => `<li class="st-file">${FILE_ICON}<span class="st-grow"><span class="st-break font-medium">${esc(f.name)}</span><span class="block text-sm text-ink-soft">${fileInfo(f)}</span></span><button type="button" data-work-file="${esc(f.path)}" class="${BTN} text-plum-700 hover:bg-mist h-11 px-4 text-sm">Open</button></li>`).join("")}</ul>` : ""}${w.link && !yt ? `<a href="${esc(w.link)}" target="_blank" rel="noopener nofollow" class="${BTN_LINE} mt-4">${ICO.link}Open on ${esc(siteOf(w.link))}</a>` : ""}`;
+}
+const likeBtn = (w) => `<button type="button" data-like="${w.id}" aria-pressed="${w.liked}" class="${BTN_LINE} hb-like"${isMe(w.user) ? " disabled" : ""}>${ICO.heart}${isMe(w.user) ? count(w.likes, "like") : `${w.liked ? "Liked" : "Like"} · ${w.likes}`}</button>`;
+const voteBtn = (w, open) => (open && !isMe(w.user) ? `<button type="button" data-vote="${w.id}" aria-pressed="${w.voted}" class="${BTN} ${w.voted ? "bg-plum-600 text-white" : "border-[1.5px] border-line bg-white text-ink hover:bg-mist"} h-11 px-4 text-sm">${w.voted ? "Voted" : "Vote"} · ${w.votes}</button>` : `<span class="hb-n">${count(w.votes, "vote")}</span>`);
+function paintWork({ work: w, contest: c, replies: list }) {
+  const p = who(w.user), mine = isMe(w.user), back = c ? [`contest-${c.id}`, c.title] : w.shared ? ["projects", "Projects"] : ["assignments", "Assignments"];
+  const edit = w.assignment ? `assignment-${w.assignment}` : c ? `contest-${c.id}` : `edit-${w.id}`, canEdit = mine && (!c || c.now === "open");
+  return `<div class="hb-read"><p class="text-sm text-ink-soft"><a href="#${back[0]}" class="${LINK}">${esc(back[1])}</a></p><h1 class="mt-2 text-h2 font-semibold hb-words">${esc(w.title)}</h1><div class="hb-by mt-4">${face(p)}<p class="text-sm text-ink-soft">${byline(p)} · ${ago(w.sent_at)}${w.award ? ` · <span class="hb-tag bg-apricot-100 text-apricot-700">${esc(w.award)}</span>` : ""}${w.place ? ` · <span class="hb-tag bg-apricot-100 text-apricot-700">${PLACE[w.place]} place</span>` : ""}${w.hidden ? ' <span class="hb-tag hb-wait">Hidden from classmates</span>' : ""}${!w.shared && !c ? ' <span class="hb-tag hb-wait">Private</span>' : ""}</p></div><div class="mt-6">${workMedia(w)}</div>${w.about ? `<div class="hb-rich mt-5">${rich(w.about)}</div>` : ""}<div class="hb-acts hb-gap mt-5">${c ? voteBtn(w, c.voting && c.now === "open") : likeBtn(w)}${canEdit ? `<a href="#${edit}" class="${LINE_S}">Edit</a><button type="button" data-drop="work" data-id="${w.id}" data-next="${back[0]}" class="${QUIET}">Delete</button>` : ""}${Stu.data?.faith ? `<a href="#admin-work-${w.id}" class="${LINE_S}">Review in admin</a>` : ""}${postActs("work", w)}</div>${w.shared || c ? '<p class="mt-5 text-sm text-ink-soft">Shared for learning inside the academy. Please don\'t copy or repost classmates\' work.</p>' : ""}${replies(list, "work", w.id, ["comment", "comments", "No comments yet", "Leave a comment", "Post comment"])}</div>`;
+}
+function paintProjects(list) {
+  return `${head("Projects", "Work your classmates chose to share. Like it, comment on it, and learn from each other.", `<a href="#share" class="${BTN_MAIN}">Share your work</a>`)}${tabs("projects")}${list.length ? `<ul class="hb-grid mt-8">${[...list].sort((a, b) => !!b.award - !!a.award).map((w) => workCard(w)).join("")}</ul>` : `<div class="mt-8">${empty("No projects yet", "Yours could be the first one here.")}</div>`}`;
+}
+
+// The form for sending work. Files upload as soon as they're chosen, and count once the form is sent.
+const loose = new Set(); // uploaded here but not sent
+function workForm(opt, w) {
+  const f = w?.files || [], task = opt.assignment || opt.contest;
+  return `<form data-hub="work" novalidate data-files-now="${esc(JSON.stringify(f))}"${w ? ` data-id="${w.id}"` : ""}${opt.assignment ? ` data-assignment="${opt.assignment}"` : ""}${opt.contest ? ` data-contest="${opt.contest}"` : ""}>${field("wk-title", "Title", text("wk-title", "title", 150, w?.title || ""))}${field("wk-about", opt.contest ? "How you made it (optional)" : "Describe your work", area("wk-about", "about", 4, 5000, w?.about || ""), opt.contest ? "" : "The tools and prompts you used, and what you changed between tries.")}<div class="mt-4"><p class="label">Files</p><ul class="st-files" data-wk-list>${f.map(wkFile).join("")}</ul><input type="file" multiple hidden data-wk-in accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,audio/mpeg,audio/mp4,audio/wav,application/pdf,.zip"><button type="button" data-wk-pick class="hb-drop border-plum-300 bg-plum-50">${ICO.upload}<span class="font-medium">Choose files</span><span class="text-sm text-ink-soft">Pictures, videos, audio, PDF or ZIP. Up to 5 files, 25 MB each.</span></button><div data-wk-say role="status"></div></div>${field("wk-link", "Or paste a link", text("wk-link", "link", 500, w?.link || "", 'type="url" inputmode="url" placeholder="https://"'), "Best for big videos: YouTube, Google Drive, Instagram or TikTok. On Google Drive, set it to “Anyone with the link”.")}${opt.assignment ? `<fieldset class="mt-5"><legend class="label">Who can see it?</legend><div class="hb-two">${[["yes", "Classmates and Faith", "Shows in Projects, where classmates can like it and comment."], ["no", "Only Faith", "Private. Only your trainer can see it."]].map(([v, t, s]) => `<label class="hb-choice border-line"><input type="radio" name="share" value="${v}"${(w ? w.shared : true) === (v === "yes") ? " checked" : ""}><span><span class="font-medium">${t}</span><span class="block text-sm text-ink-soft">${s}</span></span></label>`).join("")}</div></fieldset>` : ""}<button type="submit" class="${BTN_MAIN} mt-6">${w ? (task ? "Update what you sent" : "Save changes") : opt.assignment ? "Submit assignment" : opt.contest ? "Submit my entry" : "Share it"}</button></form>`;
+}
+const wkFile = (x) => `<li class="st-file">${FILE_ICON}<span class="st-grow"><span class="st-break font-medium">${esc(x.name)}</span><span class="block text-sm text-ink-soft">${fileInfo(x)}</span></span><button type="button" data-wk-drop="${esc(x.path)}" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm" aria-label="Remove ${esc(x.name)}">Remove</button></li>`;
+const wkFiles = (f) => JSON.parse(f.dataset.filesNow || "[]");
+function wkSet(f, list) { f.dataset.filesNow = JSON.stringify(list); f.querySelector("[data-wk-list]").innerHTML = list.map(wkFile).join(""); }
+// Big photos are made smaller, so they open quickly on mobile data
+async function lighter(file) {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size < 900000) return file;
+  try {
+    const b = await createImageBitmap(file), k = Math.min(1, 2400 / Math.max(b.width, b.height)), c = document.createElement("canvas");
+    c.width = Math.round(b.width * k); c.height = Math.round(b.height * k);
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(b, 0, 0, c.width, c.height);
+    const out = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.88));
+    return out && out.size < file.size ? new File([out], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }) : file;
+  } catch { return file; }
+}
+const putWork = (path, file, type, token, onProgress) => new Promise((ok, no) => {
+  const x = new XMLHttpRequest(); x.open("POST", `${SB_URL}/storage/v1/object/student-work/${path}`);
+  for (const [k, v] of Object.entries({ apikey: SB_KEY, Authorization: "Bearer " + token, "Content-Type": type, "x-upsert": "false" })) x.setRequestHeader(k, v);
+  x.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.floor((e.loaded / e.total) * 100)); };
+  x.onload = () => { if (x.status < 300) return ok(); let d = {}; try { d = JSON.parse(x.responseText); } catch {} no(Object.assign(new Error(d.message || "refused"), { status: /jwt|exp/i.test(d.message || "") ? 401 : Number(d.statusCode) || x.status })); };
+  x.onerror = () => no(new Error("network")); x.send(file);
+});
+async function addWorkFiles(f, files) {
+  const box = f.querySelector("[data-wk-say]"), btn = f.querySelector('button[type="submit"]'), pick = f.querySelector("[data-wk-pick]"), problems = [];
+  const say = (m, bad) => { box.innerHTML = m ? `<p class="mt-2 text-sm ${bad ? "text-red-700" : "text-ink-soft"}">${m}</p>` : ""; };
+  btn.disabled = pick.disabled = true; fileUps++;
+  for (const raw of files) {
+    const name = esc(raw.name), ext0 = fileExt(raw.name);
+    if (wkFiles(f).length >= 5) { problems.push(`${name}: you can add 5 files at most.`); continue; }
+    if (!WORK_TYPES[ext0]) { problems.push(`${name}: this kind of file can't be added. Use a picture, MP4 video, PDF or ZIP.`); continue; }
+    say(`Preparing ${name}…`);
+    const file = await lighter(raw), ext = fileExt(file.name);
+    if (!file.size) { problems.push(`${name}: this file is empty.`); continue; }
+    if (file.size > WORK_MAX) { problems.push(`${name}: it's ${fileSize(file.size)}, and the most is 25 MB. Put it on Google Drive or YouTube and paste the link below.`); continue; }
+    try {
+      const path = `${Stu.read().id}/${crypto.randomUUID()}.${ext}`;
+      say(`Uploading ${name}: 0%`); await putWork(path, file, WORK_TYPES[ext], await Stu.token(), (p) => say(`Uploading ${name}: ${p}%. Keep this page open.`));
+      loose.add(path);
+      if (!f.isConnected) break;
+      wkSet(f, [...wkFiles(f), { path, name: file.name.slice(-150), size: file.size }]);
+    } catch (e) {
+      if (e.status === 401) { fileUps--; return stuOut(); }
+      problems.push(`${name}: ${e.message === "network" ? "the upload stopped. Check your internet and try again." : e.status === 403 ? "your upload space is full. Delete older work, or paste a link instead." : "it didn't upload. Try again, or paste a link instead."}`);
+    }
+  }
+  fileUps--; btn.disabled = pick.disabled = false; say(problems.join("<br>"), true);
+  if (!f.isConnected) dropLoose();
+}
+const dropWork = (paths) => (!paths?.length ? null : (onAdmin() ? SB.req("/storage/v1/object/student-work", { method: "DELETE", auth: true, body: { prefixes: paths } }) : Stu.req("/storage/v1/object/student-work", { method: "DELETE", body: { prefixes: paths } })).catch(() => {}));
+function dropLoose() { const p = [...loose]; loose.clear(); dropWork(p); }
+
+// ---- Assignments ----
+const dueText = (a) => (a.due_at ? `Due ${dayTime(a.due_at)}` : "No deadline");
+function paintAssignments(list) {
+  const row = (a) => `<li><a href="#assignment-${a.id}" class="hb-thread hover:bg-mist"><span class="st-grow"><span class="font-semibold">${esc(a.title)}</span><span class="block text-sm text-ink-soft">${dueText(a)}</span></span>${a.work ? pill(a.work.status) : a.due_at && new Date(a.due_at) < Date.now() ? '<span class="hb-tag bg-red-50 text-red-700">Late</span>' : '<span class="hb-tag bg-apricot-100 text-apricot-700">To do</span>'}</a></li>`;
+  const todo = list.filter((a) => !a.work || a.work.status === "revise"), sent = list.filter((a) => a.work && a.work.status !== "revise"), box = (l) => `<ul class="hb-threads rounded-[1.25rem] border border-line">${l.map(row).join("")}</ul>`;
+  return `${head("Assignments", "Practical tasks from your course. Send your work and get feedback from Faith.")}<div class="mt-8">${!list.length ? empty("No assignments yet", "You'll get a notification when Faith adds the first one.") : `<h2 class="text-xl font-semibold mb-4">To do</h2>${todo.length ? box(todo) : empty("You're all caught up", "New assignments will show here.")}${sent.length ? `<h2 class="text-xl font-semibold mb-4 mt-10">Sent</h2>${box(sent)}` : ""}`}</div>`;
+}
+function paintAssignment(a, d) {
+  const w = a.work, l = a.lesson && d.lessons.find((x) => x.id === a.lesson);
+  return `<p class="text-sm text-ink-soft"><a href="#assignments" class="${LINK}">Assignments</a></p>${head(esc(a.title), `${dueText(a)}${l ? ` · <a href="#learn-${l.id}" class="${LINK}">Go to the lesson</a>` : ""}`)}<div class="hb-split mt-6"><section>${a.body ? `<h2 class="text-xl font-semibold">Instructions</h2><div class="hb-rich mt-2">${rich(a.body)}</div>` : ""}<div class="hb-card mt-8 rounded-[1.25rem] border border-line"><h2 class="text-xl font-semibold">${w ? "Update your work" : "Submit your work"}</h2>${w ? "" : a.due_at && new Date(a.due_at) < Date.now() ? '<p class="mt-1 text-sm text-ink-soft">The deadline has passed. You can still send it, and it will be marked late.</p>' : ""}${workForm({ assignment: a.id }, w)}</div></section><aside><section class="hb-card rounded-[1.25rem] bg-plum-50"><h2 class="font-semibold">Your submission</h2>${w ? `<p class="mt-3">${pill(w.status)}${w.late ? ' <span class="hb-tag bg-red-50 text-red-700">Late</span>' : ""}</p><p class="mt-3 text-sm text-ink-soft">Sent ${dayTime(w.sent_at)}<br>${w.shared ? "Classmates and Faith can see it." : "Only Faith can see it."}</p><a href="#work-${w.id}" class="${LINK} hb-inline">See how it looks</a>` : '<p class="mt-2 text-sm text-ink-soft">Not sent yet.</p>'}</section><section class="hb-card mt-4 rounded-[1.25rem] border-[1.5px] hb-feedback"><h2 class="font-semibold">Feedback from Faith</h2>${w?.feedback ? `<div class="hb-rich mt-2">${rich(w.feedback)}</div><p class="mt-2 text-xs text-ink-soft">${ago(w.feedback_at)}</p>` : `<p class="mt-2 text-sm text-ink-soft">${w ? "No written feedback yet. You'll get a notification when it arrives." : "It will show here after you send your work."}</p>`}</section></aside></div>`;
+}
+
+// ---- Discover, creators and contests ----
+const PLACE = { 1: "1st", 2: "2nd", 3: "3rd" };
+const CONTEST_NOW = { draft: "Draft", soon: "Opens soon", open: "Open for entries", judging: "Faith is judging", closed: "Winners announced" };
+const contestCard = (c) => `<li><a href="#contest-${c.id}" class="hb-contest rounded-[1.25rem] border border-line"><span class="hb-prize">${c.prize ? `<span class="bg-white">${esc(c.prize)}</span>` : ""}</span><span class="hb-cbody"><span class="block text-xl font-semibold">${esc(c.title)}</span><span class="block mt-1 text-ink-soft">${esc(c.pitch)}</span><span class="block mt-3 text-sm text-ink-soft"><span class="hb-tag ${c.now === "open" ? "st-live" : "hb-wait"}">${CONTEST_NOW[c.now]}</span> ${day(c.opens_at)} to ${day(c.closes_at)}</span></span></a></li>`;
+const pts = (n) => `${n} pt${n === 1 ? "" : "s"}`;
+function paintDiscover([works, creators, contests, { categories, threads }]) {
+  const star = works.filter((w) => w.award).slice(0, 2), fresh = works.filter((w) => !star.includes(w)).slice(0, 3), live = contests.filter((c) => c.now === "open" || c.now === "soon" || c.now === "judging").slice(0, 2), chat = threads.filter((t) => !t.hidden).slice(0, 4);
+  const sec = (t, body, more) => `<section class="mt-10"><div class="hb-sec"><h2 class="text-xl font-semibold">${t}</h2>${more ? `<a href="#${more[0]}" class="${LINK} text-sm">${more[1]}</a>` : ""}</div>${body}</section>`;
+  return `${head("Community", "The best work from students, conversations to join, and contests to enter.")}${tabs("community")}${star.length ? sec("Spotlight", `<ul class="hb-grid hb-wide">${star.map((w) => workCard(w)).join("")}</ul>`) : ""}${live.length ? sec("Contests", `<ul class="hb-grid hb-wide">${live.map(contestCard).join("")}</ul>`, ["contests", "All contests"]) : ""}${sec("Latest conversations", chat.length ? threadList(chat, categories) : empty("Say hello", "Tell everyone who you are and what you create.", `<a href="#hub-introductions" class="${BTN_MAIN} mt-5">Introduce yourself</a>`), ["hub", "All discussions"])}${star.length && !fresh.length ? "" : sec("New projects", fresh.length ? `<ul class="hb-grid">${fresh.map((w) => workCard(w)).join("")}</ul>` : empty("No projects yet", "Share something you made and get feedback.", `<a href="#share" class="${BTN_LINE} mt-5">Share your work</a>`), works.length ? ["projects", "All projects"] : null)}${creators.length ? sec("Featured creators", `<ul class="hb-stars">${creators.slice(0, 5).map((c) => `<li>${face(who(c.user), "hb-big")}<span class="hb-tag bg-plum-600 text-white">${pts(c.points)}</span><span class="font-semibold">${esc(who(c.user).name)}</span></li>`).join("")}</ul>`, ["creators", "See the board"]) : ""}`;
+}
+function paintCreators(list) {
+  return `${head("Creators", "Points come from likes and votes (1 each), being featured by Faith (25) and contest places (100, 60 and 40).")}${tabs("creators")}<div class="mt-8">${list.length ? `<ol class="hb-threads rounded-[1.25rem] border border-line">${list.map((c, i) => { const p = who(c.user); return `<li class="hb-thread"><span class="st-num bg-plum-100 text-plum-800">${i + 1}</span>${face(p)}<span class="st-grow"><span class="font-semibold">${esc(p.name)}${isMe(c.user) ? " (you)" : ""}</span>${p.bio ? `<span class="block text-sm">${esc(p.bio)}</span>` : ""}<span class="block text-sm text-ink-soft">${[c.likes && count(c.likes, "like"), c.votes && count(c.votes, "vote"), c.features && `featured ${c.features === 1 ? "once" : c.features + " times"}`, c.wins && count(c.wins, "contest place")].filter(Boolean).join(" · ")}</span></span><span class="font-semibold">${pts(c.points)}</span></li>`; }).join("")}</ol>` : empty("The board is empty for now", "Share a project to earn the first points.", `<a href="#share" class="${BTN_MAIN} mt-5">Share your work</a>`)}</div>`;
+}
+function paintContests(list) {
+  const past = list.filter((c) => c.now === "closed"), now = list.filter((c) => c.now !== "closed"), grid = (l) => `<ul class="hb-grid hb-wide">${l.map(contestCard).join("")}</ul>`;
+  return `${head("Contests", "Enter with your best work. Winners are featured and earn points.")}${tabs("contests")}<div class="mt-8">${now.length ? grid(now) : empty("No contest is running right now", "You'll get a notification when Faith starts one.")}${past.length ? `<h2 class="text-xl font-semibold mb-4 mt-10">Past contests</h2>${grid(past)}` : ""}</div>`;
+}
+function paintContest({ contest: c, mine, entries }) {
+  const open = c.now === "open", order = [...entries].sort((a, b) => (a.place || 9) - (b.place || 9) || (c.now === "closed" ? b.votes - a.votes : 0));
+  return `<p class="text-sm text-ink-soft"><a href="#contests" class="${LINK}">Contests</a></p>${head(esc(c.title), esc(c.pitch))}<p class="mt-3 text-sm text-ink-soft"><span class="hb-tag ${open ? "st-live" : "hb-wait"}">${CONTEST_NOW[c.now]}</span> ${c.now === "soon" ? `Opens ${dayTime(c.opens_at)}` : open ? `Closes ${dayTime(c.closes_at)}` : `Closed ${day(c.closes_at)}`}</p>${c.prize ? `<p class="hb-prizebox mt-5 rounded-[1.25rem] bg-apricot-100"><span class="text-sm text-ink-soft">Prize</span><span class="block font-semibold">${esc(c.prize)}</span></p>` : ""}<div class="${open ? "hb-split" : ""} mt-8"><section>${c.brief ? `<h2 class="text-xl font-semibold">The brief</h2><div class="hb-rich mt-2">${rich(c.brief)}</div>` : ""}${c.rules ? `<h2 class="text-xl font-semibold mt-8">Rules</h2><div class="hb-rich mt-2">${rich(c.rules)}</div>` : ""}</section>${open && !Stu.data?.faith ? `<section class="hb-card rounded-[1.25rem] border border-line"><h2 class="text-xl font-semibold">${mine ? "Your entry" : "Enter the contest"}</h2><p class="mt-1 text-sm text-ink-soft">One entry each. ${mine ? "You can change it" : "Classmates see it straight away, and you can change it"} until the contest closes.</p>${workForm({ contest: c.id }, mine)}</section>` : ""}</div><section class="mt-10"><h2 class="text-xl font-semibold">${c.now === "closed" ? "Results" : `Entries (${entries.length})`}</h2>${c.voting && open ? '<p class="mt-1 text-sm text-ink-soft">Vote for as many entries as you like, except your own. Faith picks the winners.</p>' : ""}${order.length ? `<ul class="hb-grid mt-4">${order.map((w) => workCard(w, `${w.place ? `<span class="hb-tag bg-apricot-100 text-apricot-700">${PLACE[w.place]}</span>` : ""}${c.voting || w.votes ? voteBtn(w, c.voting && open) : ""}`)).join("")}</ul>` : `<div class="mt-4">${empty("No entries yet", open ? "Yours could be the first." : "Nobody entered this one.")}</div>`}</section>`;
+}
+function paintNotices(list) {
+  return `${head("Notifications", "Replies, feedback and news from Faith.")}<div class="mt-8">${list.length ? `<ul class="hb-threads rounded-[1.25rem] border border-line">${list.map((n) => `<li><a href="#${esc(n.href)}" class="hb-thread hover:bg-mist${n.read ? "" : " bg-plum-50"}"><span class="hb-dot${n.read ? "" : " bg-apricot-400"}"></span><span class="st-grow"><span class="${n.read ? "" : "font-semibold"}">${esc(n.body)}</span><span class="block text-sm text-ink-soft">${ago(n.created_at)}${n.read ? "" : " · New"}</span></span></a></li>`).join("")}</ul>` : empty("Nothing yet", "Feedback, replies and news will show here.")}</div>`;
+}
+
+// ---- Dashboard extras and the lesson page ----
+function dashExtras(d) {
+  const h = d.hub, sec = (t, body, more) => `<section><div class="hb-sec"><h2 class="text-xl font-semibold">${t}</h2><a href="#${more[0]}" class="${LINK} text-sm">${more[1]}</a></div>${body}</section>`;
+  return `<div class="hb-duo mt-10">${sec("Announcements", h.announcements.length ? h.announcements.map((t) => `<a href="#thread-${t.id}" class="hb-note rounded-[1.25rem] bg-plum-50"><span class="text-xs text-ink-soft">${day(t.created_at)}</span><span class="block font-semibold">${esc(t.title)}</span><span class="hb-clamp text-sm">${esc(textOf(t.body))}</span></a>`).join("") : empty("No announcements yet", "Faith's updates will appear here."), ["hub-announcements", "See all"])}${sec("Your assignments", `${h.todo && !d.faith ? `<a href="#assignments" class="hb-note rounded-[1.25rem] bg-apricot-100"><span class="block font-semibold">${count(h.todo, "assignment")} to do</span><span class="text-sm">Send your work and get feedback from Faith.</span></a>` : ""}${h.feedback.map((w) => `<a href="#${w.assignment ? "assignment-" + w.assignment : "work-" + w.id}" class="hb-note rounded-[1.25rem] border border-line"><span class="hb-noterow"><span class="font-semibold st-grow">${esc(w.for || w.title)}</span>${pill(w.status)}</span><span class="hb-clamp text-sm">${esc(textOf(w.feedback)) || "Faith looked at your work."}</span></a>`).join("")}${(!h.todo || d.faith) && !h.feedback.length ? empty("Nothing to do right now", "New assignments and feedback will show here.") : ""}`, ["assignments", "See all"])}</div><section class="mt-10"><div class="hb-sec"><h2 class="text-xl font-semibold">Latest in the Student Hub</h2><a href="#hub" class="${LINK} text-sm">See all</a></div>${h.threads.length ? threadList(h.threads) : empty("Say hello", "Introduce yourself to your classmates and tell them what you create.", `<a href="#hub-introductions" class="${BTN_PLUM} mt-5">Introduce yourself</a>`)}</section>`;
+}
+async function lessonTalk(l) {
+  const box = app.querySelector("[data-hb-talk]"); if (!box) return;
+  try {
+    const [{ threads }, tasks] = await Promise.all([call("hub_discussions", { about_lesson: l.id }), call("hub_my_assignments")]); if (!box.isConnected) return;
+    const mine = tasks.filter((a) => a.lesson === l.id), list = threads.filter((t) => !t.hidden);
+    box.innerHTML = `${mine.length ? `<h2 class="mt-10 text-xl font-semibold mb-4">Assignment for this lesson</h2><ul class="hb-threads rounded-[1.25rem] border border-line">${mine.map((a) => `<li><a href="#assignment-${a.id}" class="hb-thread hover:bg-mist"><span class="st-grow"><span class="font-semibold">${esc(a.title)}</span><span class="block text-sm text-ink-soft">${dueText(a)}</span></span>${a.work ? pill(a.work.status) : '<span class="hb-tag bg-apricot-100 text-apricot-700">To do</span>'}</a></li>`).join("")}</ul>` : ""}<h2 class="mt-10 text-xl font-semibold">Questions about this lesson</h2>${list.length ? `<div class="mt-4">${threadList(list)}</div>` : '<p class="mt-1 text-ink-soft">No questions yet.</p>'}<details class="hb-ask mt-4 rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-medium">Ask a question</span><span class="st-chev" aria-hidden="true"></span></summary><div class="hb-askin">${postForm([], "course-questions", l.id)}</div></details>`;
+  } catch {} // the lesson itself still works
+}
+const profileCard = (me) => `<section class="mt-8 rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Your profile</h2><p class="mt-1 text-sm text-ink-soft">Classmates see this next to your posts. Your email and phone number stay private.</p><form data-hub="profile" novalidate data-photo="${esc(me.photo || "")}"><div class="hb-by mt-4"><span data-pf-face>${face(me, "hb-big")}</span><input type="file" hidden data-pf-in accept="image/jpeg,image/png,image/webp"><span class="hb-acts"><button type="button" data-pf-pick class="${LINE_S}">${me.photo ? "Change photo" : "Add a photo"}</button><button type="button" data-pf-none class="${QUIET}"${me.photo ? "" : " hidden"}>Remove</button></span></div>${field("pf-name", "Name", text("pf-name", "name", 60, me.name))}${field("pf-bio", "About you (optional)", area("pf-bio", "bio", 2, 300, me.bio), "For example: Social media manager in Ibadan.")}<button type="submit" class="${BTN_PLUM} mt-5">Save profile</button></form></section>`;
+async function smallPhoto(file) {
+  const b = await createImageBitmap(file), s = Math.min(b.width, b.height), c = document.createElement("canvas"); c.width = c.height = 128;
+  const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 128, 128); x.drawImage(b, (b.width - s) / 2, (b.height - s) / 2, s, s, 0, 0, 128, 128);
+  return c.toDataURL("image/jpeg", 0.8);
+}
+
+// ---- Sending things ----
+const WHY = { "slow down": "That's a lot of posts in a short time. Wait a few minutes, then try again.", closed: "This contest isn't taking changes any more.", gone: "This isn't here any more. Refresh the page.", empty: "Add a file, a link or a description first.", "own work": "You can't do that with your own work.", private: "This work is private. Ask the student to share it with classmates before you feature it.", "too many": "You've reached the limit. Delete older work first." };
+function sayErr(f, m) { f.querySelectorAll("[data-err]").forEach((x) => x.remove()); if (m) f.querySelector('button[type="submit"]').insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-4 text-sm text-red-700">${m}</p>`); }
+const val = (f, n) => (f.elements[n]?.value || "").trim();
+const SEND = {
+  async post(f) {
+    if (!val(f, "title") || !val(f, "body")) return f.dataset.lesson ? "Write your question and a few details." : "Write a title and your post.";
+    const id = await call("hub_post", { in_category: val(f, "category"), new_title: val(f, "title"), new_body: val(f, "body"), about_lesson: f.dataset.lesson || null });
+    toast(f.dataset.lesson ? "Your question is posted." : "Posted."); Stu.data && (Stu.data.hubAt = 0); go("thread-" + id);
+  },
+  async reply(f) {
+    if (!val(f, "body")) return "Write something first.";
+    await call("hub_reply", { to_thread: f.dataset.thread || null, to_work: f.dataset.work || null, new_body: val(f, "body") });
+    toast("Sent."); again();
+  },
+  async work(f) {
+    const link = val(f, "link"), files = wkFiles(f);
+    if (!val(f, "title")) return "Give your work a title.";
+    if (link && !/^https:\/\/[^\s"<>]+\.[^\s"<>]+$/.test(link)) return "The link should start with https://";
+    if (!files.length && !link && (f.dataset.contest || (!f.dataset.assignment && !val(f, "about")))) return "Add a file or a link first.";
+    if (!files.length && !link && !val(f, "about")) return WHY.empty;
+    const r = await call("hub_save_work", { work: f.dataset.id || null, for_assignment: f.dataset.assignment || null, for_contest: f.dataset.contest || null, new_title: val(f, "title"), new_about: val(f, "about"), new_link: link, share: f.elements.share ? f.elements.share.value === "yes" : true, files });
+    files.forEach((x) => loose.delete(x.path)); dropWork(r.gone); dropLoose(); if (Stu.data) Stu.data.hubAt = 0;
+    toast(f.dataset.assignment ? "Sent to Faith." : f.dataset.contest ? "Your entry is in." : "Shared.");
+    if (f.dataset.assignment || f.dataset.contest) { render(); window.scrollTo(0, 0); } else go("work-" + r.id);
+  },
+  async profile(f) {
+    if (val(f, "name").length < 2) return "Write your name.";
+    await call("hub_save_profile", { new_name: val(f, "name"), new_bio: val(f, "bio"), new_photo: f.dataset.photo || null });
+    await loadPeople(); toast("Your profile is saved."); render();
+  },
+};
+async function sendHub(f) {
+  const btn = f.querySelector('button[type="submit"]'); if (btn.disabled) return;
+  sayErr(f); btn.disabled = true;
+  try { const bad = await SEND[f.dataset.hub](f); if (bad) sayErr(f, bad); }
+  catch (e) {
+    if (e.status === 401) { if (onAdmin()) return adminSignOut("Please log in again."); sayErr(f, "Your login ran out. Copy what you wrote, then log in again."); }
+    else sayErr(f, WHY[e.message] || "That didn't send. Check your internet and try again.");
+  }
+  btn.disabled = false;
+}
+document.addEventListener("submit", (e) => { if (!e.target.dataset.hub) return; e.preventDefault(); e.stopImmediatePropagation(); sendHub(e.target); }, true);
+document.addEventListener("change", async (e) => {
+  const t = e.target;
+  if (t.matches("[data-wk-in]")) { const files = [...t.files]; t.value = ""; if (files.length) addWorkFiles(t.form, files); }
+  if (t.matches("[data-pf-in]")) { const file = t.files[0], f = t.form; t.value = ""; if (!file) return; try { f.dataset.photo = await smallPhoto(file); f.querySelector("[data-pf-face]").innerHTML = face({ name: "You", photo: f.dataset.photo }, "hb-big"); f.querySelector("[data-pf-none]").hidden = false; } catch { toast("That picture didn't open. Try a JPG or PNG."); } }
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-wk-pick],[data-wk-drop],[data-pf-pick],[data-pf-none],[data-like],[data-vote],[data-drop],[data-report],[data-mod],[data-more],[data-work-file],[data-as-faith]"); if (!b || b.disabled) return;
+  const s = b.dataset;
+  if ("asFaith" in s) { sessionStorage.setItem("fca-as-faith", "1"); return; }
+  if ("wkPick" in s) return void b.form.querySelector("[data-wk-in]").click();
+  if ("pfPick" in s) return void b.form.querySelector("[data-pf-in]").click();
+  if ("pfNone" in s) { b.form.dataset.photo = ""; b.form.querySelector("[data-pf-face]").innerHTML = face({ name: val(b.form, "name") || "You" }, "hb-big"); b.hidden = true; return; }
+  if (s.wkDrop) return void wkSet(b.closest("form"), wkFiles(b.closest("form")).filter((x) => x.path !== s.wkDrop));
+  let why;
+  if (s.drop && !confirm(s.drop === "thread" ? "Delete this post and its replies?" : s.drop === "work" ? "Delete this work? This can't be undone." : "Delete this reply?")) return;
+  if (s.report) { why = prompt("What's wrong with it? Only Faith sees this."); if (why === null) return; }
+  const tab = s.workFile ? window.open("", "_blank") : null; // opened now, because phones block tabs that open later
+  b.disabled = true;
+  try {
+    if (s.workFile) { const u = (await signFiles([s.workFile]))(s.workFile); if (!u) throw new Error("gone"); if (tab) { tab.opener = null; tab.location.replace(u); } else location.assign(u); }
+    else if (s.like || s.vote) {
+      const on = b.getAttribute("aria-pressed") !== "true", n = await call(s.like ? "hub_like" : "hub_vote", { work: s.like || s.vote, want: on });
+      if (s.like) b.outerHTML = likeBtn({ id: s.like, liked: on, likes: n }); else b.outerHTML = voteBtn({ id: s.vote, voted: on, votes: n }, true);
+    } else if (s.report) { await call("hub_report", { post_kind: s.report, post: s.id, why: why.slice(0, 500) }); toast("Thank you. Faith will look at it."); }
+    else if (s.mod) { await call("hub_moderate", { post_kind: s.kind, post: s.id, hide: s.mod === "hide" ? s.on === "true" : null, pin: s.mod === "pin" ? s.on === "true" : null }); again(); }
+    else if (s.drop === "work") { dropWork(await call("hub_delete_work", { work: s.id })); toast("Deleted."); if (Stu.data) Stu.data.hubAt = 0; go(s.next || "projects"); }
+    else if (s.drop) { await call("hub_delete_post", { post_kind: s.drop, post: s.id }); toast("Deleted."); if (Stu.data) Stu.data.hubAt = 0; if (s.drop === "thread") go("hub"); else again(); }
+    else if ("more" in s) {
+      const skip = Number(s.skip), { categories, threads } = await call("hub_discussions", { in_category: s.more || null, skip });
+      b.previousElementSibling.insertAdjacentHTML("beforeend", threads.slice(0, 30).map((t) => threadRow(t, s.more ? null : categories)).join(""));
+      if (threads.length > 30) s.skip = skip + 30; else b.remove();
+    }
+  } catch (err) {
+    tab?.close();
+    if (err.status === 401) return stuOut();
+    toast(WHY[err.message] || "That didn't work. Check your internet and try again.");
+  }
+  b.disabled = false;
+});
+addEventListener("hashchange", () => { if (loose.size && !fileUps) dropLoose(); });
+// ---- Admin: assignments, announcements, contests and community ----
+let hubAd = null, hubShow = "todo"; // the last load, and which work is listed
+const lagosIn = (t) => (t ? new Date(new Date(t).getTime() + 3600000).toISOString().slice(0, 16) : ""); // Lagos is always one hour ahead of UTC
+const lagosOut = (v) => (v ? v + ":00+01:00" : null);
+const check = (name, label, on) => `<label class="st-check mt-4"><input type="checkbox" name="${name}"${on ? " checked" : ""}>${label}</label>`;
+const fold = (title, sub, body, open) => `<details class="mb-3 rounded-[1.25rem] border border-line"${open ? " open" : ""}><summary class="st-sum"><span class="st-grow"><h3 class="font-semibold hb-words">${title}</h3><span class="text-sm text-ink-soft">${sub}</span></span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-pad border-t border-line">${body}</div></details>`;
+const FMT = "Put **two stars** around words to make them bold. Start a line with - for a list.";
+async function renderHubAdmin(id) {
+  const [, title, sub] = { a: ["", "Assignments", "Set practical tasks, read what students send, and give feedback."], n: ["", "Announcements", "News for your students. It shows on their dashboard and in their notifications."], c: ["", "Contests", "Run a challenge, then pick the winners."], m: ["", "Community", "Answer questions, and handle anything students report."], w: ["", "Student work", ""] }[{ "admin-assignments": "a", "admin-announcements": "n", "admin-contests": "c", "admin-community": "m" }[id] || "w"];
+  const box = adminPage(id.startsWith("admin-work-") ? "admin-assignments" : id, title, sub), at = location.hash;
+  try {
+    let lessons;
+    [hubAd, lessons] = await Promise.all([call("hub_admin"), SB.req("/rest/v1/lessons?select=id,module,position,title&order=module,position", { auth: true }), loadPeople()]);
+    hubAd.lessons = lessons;
+  } catch (e) {
+    if (e.status === 404 || e.code === "PGRST202") { if (box.isConnected) box.innerHTML = '<p role="alert" class="text-red-700">The Student Hub isn\'t set up in Supabase yet. Run the Student Hub SQL there, then refresh this page.</p>'; return; }
+    return adminProblem(box, e);
+  }
+  if (!box.isConnected || location.hash !== at) return;
+  const nav = app.querySelector('nav[aria-label="Admin"]'); nav.innerHTML = adminNav(id.startsWith("admin-work-") ? "admin-assignments" : id);
+  box.innerHTML = id === "admin-assignments" ? adAssignments() : id === "admin-announcements" ? adNews() : id === "admin-contests" ? adContests() : id === "admin-community" ? adCommunity() : adWork(id.slice(11));
+  nav.querySelector("[aria-current]")?.scrollIntoView({ inline: "center", block: "nearest" });
+  showMedia(box);
+}
+const needsLook = (w) => w.status === "submitted" && w.assignment;
+const adRow = (w) => `<li><a href="#admin-work-${w.id}" class="hb-thread hover:bg-mist">${face(who(w.user))}<span class="st-grow"><span class="font-semibold">${esc(w.title)}</span><span class="block text-sm text-ink-soft">${esc(who(w.user).name)}${w.for ? ` · ${esc(w.for)}` : " · Shared project"} · ${ago(w.sent_at)}${w.late ? " · Late" : ""}</span></span>${w.hidden ? '<span class="hb-tag hb-wait">Hidden</span>' : w.award ? `<span class="hb-tag bg-apricot-100 text-apricot-700">Featured</span>` : w.assignment ? pill(w.status).replace("Waiting for feedback", "To review") : ""}</a></li>`;
+const SHOWS = { todo: ["To review", needsLook], all: ["All work", () => true], star: ["Featured", (w) => w.award], hid: ["Hidden", (w) => w.hidden] };
+function adWorks() {
+  const list = hubAd.works.filter(SHOWS[hubShow][1]);
+  return `<div class="hb-filter">${Object.entries(SHOWS).map(([k, [t, f]]) => `<button type="button" data-ad-show="${k}" aria-pressed="${k === hubShow}" class="${LINE_S}">${t} (${hubAd.works.filter(f).length})</button>`).join("")}</div>${list.length ? `<ul class="hb-threads rounded-[1.25rem] border border-line">${list.map(adRow).join("")}</ul>` : empty(hubShow === "todo" ? "Nothing to review" : "Nothing here", hubShow === "todo" ? "New work from your students will show here." : "Try another list.")}`;
+}
+const lessonPick = (id, now) => `<select id="${id}" name="lesson" class="field"><option value="">Not for one lesson</option>${hubAd.lessons.map((l) => `<option value="${l.id}"${l.id === now ? " selected" : ""}>${l.module}.${l.position} ${esc(l.title)}</option>`).join("")}</select>`;
+const taskForm = (a) => { const k = a?.id || "new"; return `<form data-hub="adTask" novalidate${a ? ` data-id="${a.id}"` : ""}>${field("as-t-" + k, "Title", text("as-t-" + k, "title", 150, a?.title || ""))}${field("as-b-" + k, "Instructions", area("as-b-" + k, "body", 6, 8000, a?.body || ""), FMT)}<div class="st-two">${field("as-l-" + k, "Lesson", lessonPick("as-l-" + k, a?.lesson))}${field("as-d-" + k, "Deadline, Lagos time (optional)", `<input id="as-d-${k}" name="due" type="datetime-local" class="field" value="${lagosIn(a?.due_at)}">`)}</div>${check("show", "Show to students", a ? a.visible : true)}<p class="text-xs text-ink-soft">Students are notified the first time you show it.</p><div class="hb-acts hb-gap mt-5"><button type="submit" class="${BTN_MAIN}">${a ? "Save assignment" : "Add assignment"}</button>${a ? `<button type="button" data-ad-drop="assignment" data-id="${a.id}" data-n="${a.works}" class="${QUIET}">Delete</button>` : ""}</div></form>`; };
+function adAssignments() {
+  return `<div data-ad-works>${adWorks()}</div><h2 class="text-2xl font-semibold mt-10 mb-4">Your assignments (${hubAd.assignments.length})</h2>${fold("Add an assignment", "Write the task and choose a lesson for it", taskForm())}${hubAd.assignments.map((a) => fold(esc(a.title), `${a.visible ? "Showing" : "Hidden from students"} · ${dueText(a)} · ${a.works} sent`, taskForm(a))).join("")}`;
+}
+function adWork(id) {
+  const w = hubAd.works.find((x) => x.id === id), p = w && who(w.user), a = w && hubAd.assignments.find((x) => x.id === w.assignment);
+  if (!w) return empty("This work isn't here any more", "The student may have deleted it.", `<a href="#admin-assignments" class="${BTN_LINE} mt-5">Back to assignments</a>`);
+  const open = w.shared || w.contest;
+  return `<p class="text-sm"><a href="#admin-${w.contest ? "contests" : "assignments"}" class="${LINK}">Back</a></p><h2 class="mt-3 text-2xl font-semibold hb-words">${esc(w.title)}</h2><div class="hb-by mt-3">${face(p)}<p class="text-sm text-ink-soft">${byline(p)} · ${dayTime(w.sent_at)}${w.late ? " · Late" : ""}<br>${w.for ? esc(w.for) + " · " : ""}${w.contest ? "Contest entry" : w.shared ? "Shared with classmates" : "Private, only you can see it"}</p></div><div class="hb-split mt-6"><section>${workMedia(w)}${w.about ? `<div class="hb-rich mt-5">${rich(w.about)}</div>` : ""}${a?.body ? `<div class="mt-6">${fold("Assignment instructions", esc(a.title), `<div class="hb-rich">${rich(a.body)}</div>`)}</div>` : ""}</section><section class="hb-card rounded-[1.25rem] border border-line"><h3 class="text-xl font-semibold">Your review</h3><form data-hub="adReview" novalidate data-id="${w.id}">${field("rv-s", "Mark as", `<select id="rv-s" name="status" class="field">${[["submitted", "Waiting for review"], ["reviewed", "Reviewed"], ["revise", "Needs changes"], ["approved", "Approved"]].map(([v, t]) => `<option value="${v}"${(w.status === "submitted" && w.assignment ? "reviewed" : w.status) === v ? " selected" : ""}>${t}</option>`).join("")}</select>`)}${field("rv-f", "Feedback", area("rv-f", "feedback", 6, 5000, w.feedback), "Only this student sees it.")}${open ? field("rv-a", "Feature it (optional)", text("rv-a", "award", 60, w.award, 'placeholder="Faith\'s pick"'), "Write an award name to show it in the Spotlight. Leave it empty if not.") : '<p class="mt-4 text-sm text-ink-soft">This work is private, so it can\'t be featured.</p>'}${w.contest ? field("rv-p", "Place", placePick("rv-p", w.place)) : ""}${check("hide", "Hide from classmates", w.hidden)}<button type="submit" class="${BTN_MAIN} mt-5">Save and notify student</button></form>${open ? `<a href="#work-${w.id}" data-as-faith class="${LINK} hb-inline">See it in the Student Hub</a>` : ""}</section></div>`;
+}
+const placePick = (id, now) => `<select id="${id}" name="place" class="field"><option value="">No place</option>${[1, 2, 3].map((n) => `<option value="${n}"${n === now ? " selected" : ""}>${PLACE[n]}</option>`).join("")}</select>`;
+const newsForm = (t) => { const k = t?.id || "new"; return `<form data-hub="adNews" novalidate${t ? ` data-id="${t.id}"` : ""}>${field("an-t-" + k, "Title", text("an-t-" + k, "title", 150, t?.title || ""))}${field("an-b-" + k, "Message", area("an-b-" + k, "body", 5, 8000, t?.body || ""), FMT)}<div class="hb-acts hb-gap mt-5"><button type="submit" class="${BTN_MAIN}">${t ? "Save changes" : "Publish and notify students"}</button>${t ? `<button type="button" data-ad-drop="thread" data-id="${t.id}" class="${QUIET}">Delete</button>` : ""}</div></form>`; };
+const adNews = () => `<section class="hb-card rounded-[1.25rem] border border-line"><h2 class="text-xl font-semibold">New announcement</h2>${newsForm()}</section><h2 class="text-2xl font-semibold mt-10 mb-4">Published (${hubAd.announcements.length})</h2>${hubAd.announcements.length ? hubAd.announcements.map((t) => fold(esc(t.title), `${day(t.created_at)} · ${count(t.replies, "reply", "replies")}`, newsForm(t))).join("") : empty("Nothing published yet", "Your first announcement could welcome everyone.")}`;
+const contestForm = (c) => { const k = c?.id || "new", when = (n, l, v) => field(`co-${n}-${k}`, l, `<input id="co-${n}-${k}" name="${n}" type="datetime-local" class="field" value="${lagosIn(v)}">`); return `<form data-hub="adContest" novalidate${c ? ` data-id="${c.id}"` : ""}>${field("co-t-" + k, "Title", text("co-t-" + k, "title", 150, c?.title || ""))}${field("co-i-" + k, "One-line description", text("co-i-" + k, "pitch", 300, c?.pitch || ""))}${field("co-p-" + k, "Prize (optional)", text("co-p-" + k, "prize", 200, c?.prize || ""))}${field("co-b-" + k, "The brief", area("co-b-" + k, "brief", 5, 8000, c?.brief || ""), FMT)}${field("co-r-" + k, "Rules and judging", area("co-r-" + k, "rules", 4, 8000, c?.rules || ""))}<div class="st-two">${when("opens", "Opens, Lagos time", c?.opens_at || new Date())}${when("closes", "Closes, Lagos time", c?.closes_at)}</div>${field("co-s-" + k, "Status", `<select id="co-s-${k}" name="status" class="field">${[["draft", "Draft (only you see it)"], ["open", "Open (students can enter)"], ["judging", "Judging (entries closed)"], ["closed", "Closed (winners shown)"]].map(([v, t]) => `<option value="${v}"${v === (c?.status || "draft") ? " selected" : ""}>${t}</option>`).join("")}</select>`, "Students are notified when you open it and when you show the winners. Entries stop by themselves at the closing time.")}${check("votes", "Let students vote while it's open", c ? c.voting : true)}<div class="hb-acts hb-gap mt-5"><button type="submit" class="${BTN_MAIN}">${c ? "Save contest" : "Create contest"}</button>${c ? `<button type="button" data-ad-drop="contest" data-id="${c.id}" data-n="${c.entries}" class="${QUIET}">Delete</button>` : ""}</div></form>`; };
+function adContests() {
+  const row = (w) => `<li class="hb-thread"><span class="st-grow"><a href="#admin-work-${w.id}" class="${LINK}">${esc(w.title)}</a><span class="block text-sm text-ink-soft">${esc(who(w.user).name)} · ${count(w.votes, "vote")}${w.hidden ? " · Hidden" : ""}${w.place ? ` · ${PLACE[w.place]} place` : ""}</span></span></li>`;
+  return `${fold("Create a contest", "Save it as a draft first if you like", contestForm())}<h2 class="text-2xl font-semibold mt-10 mb-4">Your contests (${hubAd.contests.length})</h2>${hubAd.contests.map((c) => { const es = hubAd.works.filter((w) => w.contest === c.id).sort((a, b) => (a.place || 9) - (b.place || 9) || b.votes - a.votes); return fold(esc(c.title), `${CONTEST_NOW[c.now]} · ${day(c.opens_at)} to ${day(c.closes_at)} · ${count(es.length, "entry", "entries")}`, `${es.length ? `<h4 class="font-semibold">Entries</h4><p class="mt-1 mb-3 text-sm text-ink-soft">Open an entry to give it a place, then change the status to Closed to show the winners.</p><ul class="hb-threads mb-8 rounded-[1.25rem] border border-line">${es.map(row).join("")}</ul>` : ""}${contestForm(c)}`); }).join("") || empty("No contests yet", "Create one when your first group has settled in.")}`;
+}
+function adCommunity() {
+  const groups = new Map(); hubAd.reports.forEach((r) => { const k = r.kind + r.item; groups.has(k) ? groups.get(k).more.push(r) : groups.set(k, { ...r, more: [] }); });
+  return `<section class="hb-card rounded-[1.25rem] bg-plum-50"><h2 class="text-xl font-semibold">Join the conversation</h2><p class="mt-1 text-ink-soft">Open the Student Hub as yourself. Your posts show a Trainer badge, and you can pin, hide or delete any post.</p><a href="#hub" data-as-faith class="${BTN_PLUM} mt-5">Open the Student Hub</a></section><h2 class="text-2xl font-semibold mt-10 mb-4">Reports to look at (${groups.size})</h2>${[...groups.values()].map((r) => `<section class="hb-card mb-3 rounded-[1.25rem] border border-line"><p class="text-sm text-ink-soft">Posted by ${esc(who(r.by).name)}. Reported by ${[r, ...r.more].map((x) => `${esc(who(x.user).name)}${x.reason ? `: “${esc(x.reason)}”` : ""}`).join(", ")}</p><p class="mt-2 hb-clamp">${esc(r.body)}</p><div class="hb-acts hb-gap mt-4"><a href="#${esc(r.href)}" data-as-faith class="${LINE_S}">See it</a>${r.hidden ? '<span class="hb-tag hb-wait">Hidden</span>' : `<button type="button" data-ad-hide="${r.kind}" data-id="${r.item}" data-report-id="${r.id}" class="${LINE_S}">Hide it</button>`}<button type="button" data-ad-ok="${r.id}" class="${QUIET}">${r.hidden ? "Done" : "It's fine, dismiss"}</button></div></section>`).join("") || empty("No reports", "If a student reports a post, it shows here.")}`;
+}
+Object.assign(SEND, {
+  async adTask(f) {
+    if (!val(f, "title")) return "Write a title.";
+    await call("hub_save_assignment", { assignment: f.dataset.id || null, new_title: val(f, "title"), new_body: val(f, "body"), for_lesson: val(f, "lesson"), due: lagosOut(val(f, "due")), show: f.elements.show.checked });
+    toast("Assignment saved."); render();
+  },
+  async adNews(f) {
+    if (!val(f, "title") || !val(f, "body")) return "Write a title and a message.";
+    if (f.dataset.id) await call("hub_edit_thread", { thread: f.dataset.id, new_title: val(f, "title"), new_body: val(f, "body") });
+    else await call("hub_post", { in_category: "announcements", new_title: val(f, "title"), new_body: val(f, "body") });
+    toast(f.dataset.id ? "Saved." : "Published. Your students have been notified."); render();
+  },
+  async adContest(f) {
+    const opens = lagosOut(val(f, "opens")), closes = lagosOut(val(f, "closes"));
+    if (!val(f, "title")) return "Write a title.";
+    if (!opens || !closes) return "Choose when it opens and closes.";
+    if (new Date(closes) <= new Date(opens)) return "The closing time has to be after the opening time.";
+    await call("hub_save_contest", { contest: f.dataset.id || null, new_title: val(f, "title"), new_pitch: val(f, "pitch"), new_prize: val(f, "prize"), new_brief: val(f, "brief"), new_rules: val(f, "rules"), opens, closes, new_status: val(f, "status"), allow_votes: f.elements.votes.checked });
+    toast("Contest saved."); render();
+  },
+  async adReview(f) {
+    await call("hub_review", { work: f.dataset.id, new_status: val(f, "status"), new_feedback: val(f, "feedback"), new_award: val(f, "award"), new_place: Number(val(f, "place")) || null, hide: f.elements.hide.checked });
+    toast("Saved."); const w = hubAd.works.find((x) => x.id === f.dataset.id); go(w?.contest ? "admin-contests" : "admin-assignments");
+  },
+});
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ad-show],[data-ad-drop],[data-ad-hide],[data-ad-ok]"); if (!b || b.disabled) return;
+  const s = b.dataset;
+  if (s.adShow) { hubShow = s.adShow; app.querySelector("[data-ad-works]").innerHTML = adWorks(); return; }
+  if (s.adDrop && !confirm(s.adDrop === "thread" ? "Delete this announcement?" : `Delete this ${s.adDrop}?${Number(s.n) ? ` The ${s.n} piece${s.n === "1" ? "" : "s"} of work sent to it will be deleted too.` : ""}`)) return;
+  b.disabled = true;
+  try {
+    if (s.adDrop === "thread") await call("hub_delete_post", { post_kind: "thread", post: s.id });
+    else if (s.adDrop) dropWork(await call("hub_delete_task", { task_kind: s.adDrop, task: s.id }));
+    else if (s.adHide) { await call("hub_moderate", { post_kind: s.adHide, post: s.id, hide: true }); await call("hub_report_done", { report: s.reportId }); }
+    else await call("hub_report_done", { report: s.adOk });
+    toast(s.adDrop ? "Deleted." : s.adHide ? "Hidden from students." : "Dismissed."); render();
+  } catch (err) { b.disabled = false; if (err.status === 401) return adminSignOut("Please log in again."); toast("That didn't work. Please try again."); }
+});
 window.addEventListener("hashchange", render);
 loadEnrol(); lookForPayment();
 setUser(null);
