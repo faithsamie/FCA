@@ -216,6 +216,8 @@ details[open]>.st-sum .st-chev{transform:rotate(225deg)}
 .st-check input{width:22px;height:22px;accent-color:#6b5a99}
 [data-mode=dark] .st-bar{background:#3a3058}
 [data-mode=dark] .st-live{background:#143329;color:#8fe3c0}
+.st-gap{margin-top:1rem}
+@media (min-width:768px){.st-gap{margin-top:0}}
 </style>
 </head>
 <body class="min-h-full">
@@ -1201,7 +1203,7 @@ async function renderLesson(d, lid) {
   if (!l || !l.published) { toast("That lesson isn't out yet."); return go("learn"); }
   const open = d.lessons.filter((x) => x.published), i = open.indexOf(l), prev = open[i - 1], next = open[i + 1];
   const list = d.modules.filter((m) => d.lessons.some((x) => x.module === m.number && x.published)).map((m) => `<p class="st-mod text-sm font-semibold text-ink-soft">${m.number}. ${esc(m.title)}</p><ul>${d.lessons.filter((x) => x.module === m.number).map((x) => lessonRow(x, d, x === l)).join("")}</ul>`).join("");
-  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft">${esc(l.summary)}</p>` : ""}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
+  studentShell(`<div class="st-lesson"><div class="st-body"><p class="text-sm text-ink-soft">${lessonTag(l)}</p><h1 class="mt-1 text-h2 font-semibold">${esc(l.title)}</h1><div class="st-video mt-6 bg-plum-900" data-st-video><p>Loading the video…</p></div><div class="mt-5 flex flex-wrap items-center gap-3" data-st-done></div>${l.summary ? `<h2 class="mt-8 text-xl font-semibold">In this lesson</h2><p class="mt-2 text-ink-soft st-notes">${esc(l.summary)}</p>` : ""}<div data-st-notes></div><nav aria-label="Lesson navigation" class="st-pn mt-10 border-t border-line pt-6">${prev ? `<a href="#learn-${prev.id}" class="${BTN_LINE}">Previous</a>` : "<span></span>"}${next ? `<a href="#learn-${next.id}" class="${BTN_PLUM}">Next lesson</a>` : `<a href="#learn" class="${BTN_PLUM}">Back to my lessons</a>`}</nav></div><aside class="st-side"><details class="rounded-[1.25rem] border border-line"><summary class="st-sum"><span class="st-grow font-semibold">All lessons</span><span class="st-chev" aria-hidden="true"></span></summary><div class="st-all border-t border-line">${list}</div></details></aside></div>`);
   if (matchMedia("(min-width:1024px)").matches) app.querySelector(".st-side details").open = true;
   paintDone(d, l);
   const box = app.querySelector("[data-st-video]");
@@ -1275,7 +1277,7 @@ document.addEventListener("click", (e) => {
   Stu.clear(); toast("You've logged out."); go("login");
 });
 document.addEventListener("submit", (e) => {
-  const f = e.target, fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.dataset.adLesson ? saveLesson : null;
+  const f = e.target, fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.dataset.adLesson ? saveLesson : f.id === "ad-new-lesson" ? addLesson : null;
   if (!fn) return;
   e.preventDefault(); e.stopImmediatePropagation(); fn(f);
 }, true);
@@ -1364,13 +1366,14 @@ async function renderAdminLessons() {
   try {
     [mods, ls, content, bunnyLib] = await Promise.all([
       SB.req("/rest/v1/modules?select=number,title&order=number", { auth: true }),
-      SB.req("/rest/v1/lessons?select=id,module,position,title,published&order=module,position", { auth: true }),
+      SB.req("/rest/v1/lessons?select=id,module,position,title,summary,published&order=module,position", { auth: true }),
       SB.req("/rest/v1/lesson_content?select=lesson_id,provider,video_id,notes", { auth: true }), rpc("video_library"),
     ]);
   } catch (e) { return adminProblem(box, e); }
   if (!box.isConnected) return;
+  lessonList = ls;
   const has = Object.fromEntries(content.map((c) => [c.lesson_id, c]));
-  box.innerHTML = `<details class="rounded-[1.25rem] border border-line"${bunnyLib ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream connection</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Not connected yet"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><ul class="mt-3 space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><label class="label mt-4" for="v-${l.id}">Video link or ID</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from Bunny or YouTube" value="${esc(videoLink(c))}"><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><button type="submit" class="${BTN_PLUM} mt-4">Save lesson</button></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
+  box.innerHTML = `${addLessonCard(mods)}<details class="rounded-[1.25rem] border border-line"${bunnyLib ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Bunny Stream connection</h2><span class="text-sm text-ink-soft" data-bunny-state>${bunnyLib ? "Connected to library " + esc(bunnyLib) : "Not connected yet"}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-bunny" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label for="bn-lib" class="label">Library ID</label><input id="bn-lib" inputmode="numeric" class="field" autocomplete="off" value="${esc(bunnyLib || "")}"></div><div><label for="bn-key" class="label">Token authentication key</label><input id="bn-key" type="password" class="field" autocomplete="new-password"></div></div><p class="mt-2 text-sm text-ink-soft">Both are in Bunny, in your video library. The key is on its Security page. Paste it only here, never in a chat. It can't be read back after you save it.</p><button type="submit" class="${BTN_PLUM} mt-4">Save connection</button></form></details>${mods.map((m) => { const mine = ls.filter((l) => l.module === m.number); return `<h2 class="mt-10 text-xl font-semibold">${m.number}. ${esc(m.title)}</h2><ul class="mt-3 space-y-2">${mine.map((l) => { const c = has[l.id]; return `<li class="rounded-[1.25rem] border border-line"><details><summary class="st-sum"><span class="st-grow">${l.position}. <span data-t>${esc(l.title)}</span></span><span class="st-soon${l.published ? " st-live" : ""}" data-s>${l.published ? "Showing" : "Hidden"}</span></summary><form data-ad-lesson="${l.id}" class="st-pad border-t border-line" novalidate><label class="label" for="t-${l.id}">Title</label><input id="t-${l.id}" name="title" class="field" maxlength="200" value="${esc(l.title)}"><label class="label mt-4" for="v-${l.id}">Video link or ID</label><input id="v-${l.id}" name="video" class="field" autocomplete="off" placeholder="Paste it from Bunny or YouTube" value="${esc(videoLink(c))}"><label class="label mt-4" for="d-${l.id}">Description</label><textarea id="d-${l.id}" name="summary" rows="3" class="field" maxlength="5000">${esc(l.summary)}</textarea><label class="label mt-4" for="n-${l.id}">Notes and links (optional)</label><textarea id="n-${l.id}" name="notes" rows="4" class="field" maxlength="20000">${esc(c?.notes || "")}</textarea><label class="st-check mt-4"><input type="checkbox" name="show"${l.published ? " checked" : ""}> Show to students</label><div class="mt-4 flex flex-wrap items-center gap-3"><button type="submit" class="${BTN_PLUM}">Save lesson</button><button type="button" data-del-lesson class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Delete lesson</button></div></form></details></li>`; }).join("")}</ul>`; }).join("")}`;
   addPasswordToggles(box);
 }
 async function saveBunny(f) {
@@ -1387,7 +1390,7 @@ async function saveBunny(f) {
 async function saveLesson(f) {
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
   const el = f.elements, btn = f.querySelector('button[type="submit"]'), v = readVideo(el.video.value), show = el.show.checked, title = el.title.value.trim();
-  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  const fail = (m) => btn.parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
   if (!title) return fail("Give the lesson a title.");
   if (!v) return fail("That doesn't look like a Bunny or YouTube video. Copy the link or video ID again.");
   if (show && !v.id) return fail("Add the video before you show this lesson.");
@@ -1395,13 +1398,53 @@ async function saveLesson(f) {
   if (v.library && v.library !== bunnyLib) return fail(`This video is in library ${v.library}, but you connected library ${esc(bunnyLib)}.`);
   btn.disabled = true;
   try {
-    await rpc("save_lesson", { lesson: f.dataset.adLesson, new_title: title, new_provider: v.provider, new_video: v.id, new_notes: el.notes.value, show });
+    await rpc("edit_lesson", { lesson: f.dataset.adLesson, new_title: title, new_summary: el.summary.value, new_provider: v.provider, new_video: v.id, new_notes: el.notes.value, show });
     const s = f.closest("details"), tag = s.querySelector("[data-s]");
     s.querySelector("[data-t]").textContent = title; tag.textContent = show ? "Showing" : "Hidden"; tag.classList.toggle("st-live", show);
     toast("Lesson saved.");
-  } catch (e) { if (e.status === 401) return adminSignOut("Please log in again."); fail("That didn't save. Please try again."); }
+  } catch (e) { if (e.status === 401) return adminSignOut("Please log in again."); fail(lessonProblem(e)); }
   btn.disabled = false;
 }
+
+// ---- Admin: adding and deleting lessons ----
+let lessonList = []; // every lesson, in order, for the "Where does it go?" menu
+const lessonProblem = (e) => (e.status === 404 || e.code === "PGRST202" ? "Run the add lesson SQL in Supabase first, then try again." : "That didn't save. Check your internet and try again.");
+const placeOptions = (module) => {
+  const mine = lessonList.filter((l) => l.module === Number(module));
+  return `<option value="1">${mine.length ? "First in this module" : "It's the first lesson here"}</option>${mine.map((l, i) => `<option value="${l.position + 1}"${i === mine.length - 1 ? " selected" : ""}>After ${l.position}. ${esc(l.title)}</option>`).join("")}`;
+};
+const addLessonCard = (mods) => `<details class="mb-3 rounded-[1.25rem] border-[1.5px] border-plum-200"><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Add a lesson</h2><span class="text-sm text-ink-soft">Choose its module and place, then write the title and description</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-new-lesson" class="st-pad border-t border-line" novalidate autocomplete="off"><div class="st-two"><div><label class="label" for="nl-module">Module</label><select id="nl-module" name="module" class="field">${mods.map((m) => `<option value="${m.number}">${m.number}. ${esc(m.title)}</option>`).join("")}</select></div><div><label class="label st-gap" for="nl-place">Where does it go?</label><select id="nl-place" name="place" class="field">${placeOptions(mods[0]?.number)}</select></div></div><label class="label mt-4" for="nl-title">Title</label><input id="nl-title" name="title" class="field" maxlength="200"><label class="label mt-4" for="nl-summary">Description</label><textarea id="nl-summary" name="summary" rows="3" class="field" maxlength="5000"></textarea><p class="mt-1 text-xs text-ink-soft">Students see this under the video.</p><label class="label mt-4" for="nl-video">Video link</label><input id="nl-video" name="video" class="field" autocomplete="off" placeholder="Paste your YouTube link"><p class="mt-1 text-xs text-ink-soft">No video yet? Leave this empty and add it later. Students see Coming soon until then.</p><label class="label mt-4" for="nl-notes">Notes and links (optional)</label><textarea id="nl-notes" name="notes" rows="4" class="field" maxlength="20000"></textarea><label class="st-check mt-4"><input type="checkbox" name="show"> Show to students</label><button type="submit" class="${BTN_MAIN} mt-4">Add lesson</button></form></details>`;
+document.addEventListener("change", (e) => { if (e.target.id === "nl-module") app.querySelector("#nl-place").innerHTML = placeOptions(e.target.value); });
+async function addLesson(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const el = f.elements, btn = f.querySelector('button[type="submit"]'), v = readVideo(el.video.value), show = el.show.checked, title = el.title.value.trim();
+  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  if (btn.disabled) return;
+  if (!title) return fail("Give the lesson a title.");
+  if (!v) return fail("That doesn't look like a video link. Copy it again.");
+  if (show && !v.id) return fail("Add the video before you show this lesson.");
+  if (v.provider === "bunny" && (!bunnyLib || (v.library && v.library !== bunnyLib))) return fail("That's a Bunny video. Connect its library on this page first.");
+  if (uploading()) return fail("Wait for your upload to finish first.");
+  btn.disabled = true; btn.textContent = "Adding…";
+  try {
+    const id = await rpc("add_lesson", { in_module: Number(el.module.value), place: Number(el.place.value), new_title: title, new_summary: el.summary.value, new_provider: v.provider, new_video: v.id, new_notes: el.notes.value, show });
+    Stu.data = null;
+    await renderAdminLessons();
+    const row = app.querySelector(`[data-ad-lesson="${id}"]`);
+    if (row) { row.closest("details").open = true; row.closest("li").scrollIntoView({ block: "center" }); if (v.provider === "drive") afterAdd(row, v.id); }
+    toast(show ? "Lesson added. Students can watch it now." : "Lesson added. It's hidden for now.");
+  } catch (e) { if (e.status === 401) return adminSignOut("Please log in again."); btn.disabled = false; btn.textContent = "Add lesson"; fail(lessonProblem(e)); }
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-del-lesson]"); if (!b) return;
+  const f = b.form, name = f.closest("details").querySelector("[data-t]").textContent;
+  if (uploading()) return toast("Wait for your upload to finish first.");
+  if (!confirm(`Delete "${name}"? Its title, description, notes and students' progress on it are deleted for good. To take it down for now, untick Show to students instead.`)) return;
+  b.disabled = true;
+  try { await rpc("delete_lesson", { lesson: f.dataset.adLesson }); Stu.data = null; afterDelete(f); await renderAdminLessons(); toast("Lesson deleted."); }
+  catch (err) { b.disabled = false; if (err.status === 401) return adminSignOut("Please log in again."); toast(err.status === 404 ? lessonProblem(err) : "That didn't delete. Please try again."); }
+});
+const uploading = () => false, afterAdd = () => {}, afterDelete = () => {};
 
 window.addEventListener("hashchange", render);
 setUser(null);
