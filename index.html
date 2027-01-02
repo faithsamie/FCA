@@ -214,7 +214,7 @@ details[open]>.st-sum .st-chev{transform:rotate(225deg)}
 .st-break{overflow-wrap:anywhere}
 .st-msg{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:15px}
 .st-check{display:flex;align-items:center;gap:.75rem;min-height:44px;font-weight:500;cursor:pointer}
-.st-check input{width:22px;height:22px;accent-color:#6b5a99}
+.st-check input{flex:none;width:22px;height:22px;accent-color:#6b5a99}
 [data-mode=dark] .st-bar{background:#3a3058}
 [data-mode=dark] .st-live{background:#143329;color:#8fe3c0}
 .st-gap{margin-top:1rem}
@@ -471,6 +471,8 @@ async function render() {
   if (ADMIN_HUB.test(id)) return adminSignedIn() ? renderHubAdmin(id) : renderAdmin();
   if (id === "login") return Stu.read() ? go("learn") : renderLogin();
   if (catchPayment(id) || id === "welcome") return renderWelcome();
+  const buyer = /^signup-([0-9a-f]{32})(?![0-9a-f])/i.exec(id) || /[?&]buyer=([0-9a-f]{32})(?![0-9a-f])/i.exec(location.search);
+  if (buyer) return openBuyerLink(buyer[1]);
   if (id === "enrol" || id === "signup") return Stu.read() && !adminSignedIn() ? go("learn") : renderEnrol();
   if (isStuPage(id)) return renderStudent(id);
   if (!PAGES.has(id)) id = "home";
@@ -1207,18 +1209,25 @@ function markPrices() {
 }
 loadLocalPrice();
 
-// ---- Enrolment: pay with Paystack, choose a password, start learning ----
+// ---- Enrolment: pay with Paystack or Nestuge (Faith chooses), choose a password, start learning ----
 const ENROL_KEY = "fca-enrol-pay", PAY_KEY = "fca-pay";
-const Enrol = { open: false, price: PRICE_NGN.early };
+const Enrol = { open: false, price: PRICE_NGN.early, url: "", trying: null }; // url: the Nestuge link, set only while enrolment is open with Nestuge
 const naira = (n) => "₦" + Number(n).toLocaleString("en-NG");
-const setEnrol = (r) => { const was = Enrol.open + "|" + Enrol.price; Enrol.open = !!r?.enrol_open; if (r?.price > 0) Enrol.price = PRICE_NGN.early = r.price; return was !== Enrol.open + "|" + Enrol.price; };
+const setEnrol = (r) => {
+  const sum = () => [Enrol.open, Enrol.price, Enrol.url].join("|"), was = sum();
+  Enrol.url = /^https:\/\//.test(r?.nestuge || "") ? r.nestuge : ""; Enrol.open = !!r?.enrol_open || !!Enrol.url;
+  if (r?.price > 0) Enrol.price = PRICE_NGN.early = r.price;
+  return was !== sum();
+};
+const keepEnrol = (r) => { try { localStorage.setItem(ENROL_KEY, JSON.stringify(r)); } catch {} };
 try { setEnrol(JSON.parse(localStorage.getItem(ENROL_KEY) || "null")); } catch {}
 let enrolJob; // one look at the settings per visit
 const loadEnrol = () => (enrolJob ||= readEnrol());
 async function readEnrol() {
   try {
-    const r = (await SB.req("/rest/v1/pay_settings?select=enrol_open,price"))[0];
-    try { localStorage.setItem(ENROL_KEY, JSON.stringify(r)); } catch {}
+    const [[p], [n]] = await Promise.all([SB.req("/rest/v1/pay_settings?select=enrol_open,price"), SB.req("/rest/v1/site_settings?select=enrol_open,enrol_url")]);
+    const r = { ...p, nestuge: n?.enrol_open ? n.enrol_url : "" };
+    keepEnrol(r);
     const id = location.hash.slice(1) || "home";
     if (setEnrol(r) && PAGES.has(id) && !isAdminPage(id) && !app.querySelector("dialog[open]")) render();
   } catch {} // not set up yet, or offline: the site keeps showing the waitlist
@@ -1245,28 +1254,39 @@ const OPEN_TEXT = {
   "Early waitlist price": "Early price",
   "When enrolment opens, press Enrol now and pay securely online by card, bank transfer or USSD. Then choose your password, and your lessons open once your payment is confirmed.": "Press Enrol now and pay securely with Paystack by card, bank transfer or USSD. Then choose your password, and your lessons open once your payment is confirmed.",
 };
-const openText = (t) => { const v = OPEN_TEXT[t]; return Enrol.price < PRICE_NGN.normal ? v : v.replace("Enrol now at the early price", "Enrol now").replace("Early price", "Price"); };
+const NESTUGE_TEXT = {
+  "Join the waitlist with your name and email. Faith will email you the moment doors open.": "Pay on Nestuge, then create your account here.",
+  "Add your name and email. It takes 30 seconds, and there's nothing to pay yet.": "Press Enrol now and pay once.",
+  "Get the opening email": "Create your account",
+  "Faith emails everyone on the list the moment enrolment opens.": "Come back here and use the email you paid with.",
+  "Pay securely online, choose your password, and your lessons open once your payment is confirmed.": "Faith checks your payment, then opens your lessons.",
+  "When enrolment opens, press Enrol now and pay securely online by card, bank transfer or USSD. Then choose your password, and your lessons open once your payment is confirmed.": "Press Enrol now and pay on Nestuge. Then create your account here with the same email. Faith checks your payment, then opens your lessons.",
+};
+const openText = (t) => { const v = (Enrol.url && NESTUGE_TEXT[t]) || OPEN_TEXT[t]; return Enrol.price < PRICE_NGN.normal ? v : v.replace("Enrol now at the early price", "Enrol now").replace("Early price", "Price"); };
+const finishLink = () => (Enrol.url ? ["#signup", "Create your account"] : ["#welcome", "Finish your account"]);
 // While enrolment is open, every "Join the waitlist" button becomes "Enrol now".
 function applyEnrol(root) {
-  if (Pay.state && root === app && !Stu.read() && !/^#(welcome|enrol|login|admin)/.test(location.hash) && !root.querySelector("[data-pay-bar]"))
+  if (Pay.state && root === app && !Stu.read() && !/^#(welcome|enrol|signup|login|admin)/.test(location.hash) && !root.querySelector("[data-pay-bar]"))
     root.insertAdjacentHTML("afterbegin", `<a data-pay-bar href="#welcome" class="st-paybar bg-plum-600 text-white">${Pay.state === "paid" ? "Your payment went through." : "Your payment is on its way."} <span class="underline">Finish your account</span></a>`);
   if (!Enrol.open || Stu.read()) return;
-  const link = (el) => { el.setAttribute("href", "#enrol"); el.dataset.enrolNow = "1"; walkText(el, (n) => { n.nodeValue = n.nodeValue.replace("Join the waitlist", "Enrol now"); }); };
+  const [done, doneText] = finishLink(), link = (el) => { el.setAttribute("href", Enrol.url || "#enrol"); if (Enrol.url) { el.target = "_blank"; el.rel = "noopener"; } el.dataset.enrolNow = "1"; walkText(el, (n) => { n.nodeValue = n.nodeValue.replace("Join the waitlist", "Enrol now"); }); };
   root.querySelectorAll('a[href="#join"]').forEach(link);
   root.querySelectorAll("button[data-waitlist]").forEach((b) => {
     const a = document.createElement("a"); a.className = b.className; a.innerHTML = b.innerHTML;
     if ("heroJoin" in b.dataset) a.dataset.heroJoin = "";
     b.nextElementSibling?.matches("dialog") && b.nextElementSibling.remove();
     b.replaceWith(a); link(a);
-    a.insertAdjacentHTML("afterend", '<p class="mt-3 text-sm text-ink-soft">Paid already? <a href="#welcome" class="font-medium text-plum-700 underline">Finish your account</a></p>');
+    a.insertAdjacentHTML("afterend", '<p class="mt-3 text-sm text-ink-soft">Paid already? <a href="' + done + '" class="font-medium text-plum-700 underline">' + doneText + "</a></p>");
   });
   root.querySelectorAll("[data-bar-join]").forEach((b) => { b.textContent = "Enrol now"; });
   walkText(root, (n) => {
     const t = n.nodeValue.trim();
     if (t in OPEN_TEXT) n.nodeValue = n.nodeValue.replace(t, openText(t));
-    else if (t === "Join the waitlist" && n.parentElement.closest("li")) n.nodeValue = "Pay with Paystack";
+    else if (t === "Join the waitlist" && n.parentElement.closest("li")) n.nodeValue = Enrol.url ? "Pay on Nestuge" : "Pay with Paystack";
   });
 }
+// Nestuge opens in its own tab. This one moves on to the next step, ready for when they come back.
+document.addEventListener("click", (e) => { if (Enrol.url && e.target.closest("[data-enrol-now]")) setTimeout(() => go("signup"), 400); });
 
 // This phone remembers a payment for 7 days, so closing the page loses nothing.
 const Pay = {
@@ -1303,13 +1323,20 @@ function payPage(title, sub, body) {
 
 // Step 1: details, then Paystack
 async function renderEnrol() {
-  if (!Enrol.open && !adminSignedIn()) { // a first visit straight to this page: wait for the settings before deciding
-    const at = location.hash; payPage("Enrol now", "One moment…", "");
+  const at = location.hash, admin = adminSignedIn();
+  if (admin && Enrol.trying) return Enrol.trying.way === "nestuge" ? renderTry(Enrol.trying) : renderPay(true);
+  if (!Enrol.open) { // a first visit straight to this page: wait for the settings before deciding
+    payPage("Enrol now", "One moment…", "");
     await loadEnrol(); if (location.hash !== at) return;
-    if (!Enrol.open) return go("join");
   }
-  const testing = !Enrol.open;
-  payPage(testing ? "Try a payment" : "Enrol now", `AI Content Creation. ${naira(Enrol.price)}, one-time payment.`, `${testing ? '<p class="mb-5 rounded-[1.25rem] bg-mist p-4 text-sm">Only you can use this page while enrolment is closed. With your test key no real money moves. With your live key the payment is real. Use an email address that has no login yet.</p>' : ""}<form data-pay-start="1" class="space-y-4" novalidate><div><label for="su-name" class="label">Full name</label><input id="su-name" autocomplete="name" class="field" maxlength="120"></div><div><label for="su-phone" class="label">WhatsApp number</label><input id="su-phone" type="tel" inputmode="tel" autocomplete="tel" class="field" placeholder="+234 803 123 4567"><p class="mt-1 text-xs text-ink-soft">Outside Nigeria, start with your country code.</p></div><div><label for="su-email" class="label">Email address</label><input id="su-email" type="email" inputmode="email" autocomplete="email" class="field" maxlength="200"><p class="mt-1 text-xs text-ink-soft">You'll use this to log in, so check the spelling.</p></div><button type="submit" class="${BTN_WIDE}">Pay ${naira(Enrol.price)}</button><p class="text-center text-xs text-ink-soft">You pay on Paystack's secure page, in naira. If your card uses another currency, your bank converts it.</p></form><p class="mt-6 text-center text-sm text-ink-soft">Paid already? <a href="#welcome" class="font-medium text-plum-700 underline">Finish your account</a></p>`);
+  if (Enrol.url || (at === "#signup" && buyerKey())) return renderSignup();
+  if (Enrol.open) return renderPay(false);
+  if (!admin) return go("join");
+  const s = await rpc("enrol_setup").catch(() => null); if (location.hash !== at) return;
+  if (s?.pay_with === "nestuge" && s.nestuge_url) renderTry({ url: s.nestuge_url, key: s.buyer_key }); else renderPay(true);
+}
+function renderPay(testing) {
+  payPage(testing ? "Try a payment" : "Enrol now", `AI Content Creation. ${naira(Enrol.price)}, one-time payment.`, `${testing ? '<p class="mb-5 rounded-[1.25rem] bg-mist p-4 text-sm">Only you can use this page for now. With your test key no real money moves. With your live key the payment is real. Use an email address that has no login yet.</p>' : ""}<form data-pay-start="1" class="space-y-4" novalidate><div><label for="su-name" class="label">Full name</label><input id="su-name" autocomplete="name" class="field" maxlength="120"></div><div><label for="su-phone" class="label">WhatsApp number</label><input id="su-phone" type="tel" inputmode="tel" autocomplete="tel" class="field" placeholder="+234 803 123 4567"><p class="mt-1 text-xs text-ink-soft">Outside Nigeria, start with your country code.</p></div><div><label for="su-email" class="label">Email address</label><input id="su-email" type="email" inputmode="email" autocomplete="email" class="field" maxlength="200"><p class="mt-1 text-xs text-ink-soft">You'll use this to log in, so check the spelling.</p></div><button type="submit" class="${BTN_WIDE}">Pay ${naira(Enrol.price)}</button><p class="text-center text-xs text-ink-soft">You pay on Paystack's secure page, in naira. If your card uses another currency, your bank converts it.</p></form><p class="mt-6 text-center text-sm text-ink-soft">Paid already? <a href="#welcome" class="font-medium text-plum-700 underline">Finish your account</a></p>`);
 }
 async function startPay(f) {
   const btn = f.querySelector('button[type="submit"]'); if (btn.disabled) return;
@@ -1399,13 +1426,93 @@ async function claimPay(f) {
       : e.why === "account" ? `There's already an account with this email. <a href="#login" class="underline">Log in</a>, or ${waLink(`Hi Faith, I paid for the course but my email already has an account.\nPayment reference: ${ref}`)}.`
       : `That didn't work, but your payment is safe. Check your internet and try again, or ${waLink(`Hi Faith, I paid for the course but couldn't create my account.\nPayment reference: ${ref}`)}.`);
   }
-  Pay.clear();
+  Pay.clear(); sessionStorage.removeItem("fca-as-faith");
   try { const d = await SB.req("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }); Stu.data = null; Stu.save(d); go("learn"); }
   catch { history.replaceState(null, "", "#login"); renderLogin("Your account is ready. Log in with the password you just chose."); }
 }
+// ---- Nestuge: after paying there, people create their account here and Faith approves it ----
+const KEY_KEY = "fca-buyer"; // the secret part of the link Nestuge gives buyers
+const buyerKey = () => { try { return sessionStorage.getItem(KEY_KEY); } catch { return null; } };
+async function openBuyerLink(key) {
+  // A payment page may add its own details to the link, before or after the #
+  const ref = /[?&](?:txref|tx_ref|trxref|reference|ref)=([^&#]+)/i.exec(location.href)?.[1];
+  try { sessionStorage.setItem(KEY_KEY, key); if (ref) sessionStorage.setItem("fca-payref", decodeURIComponent(ref).slice(0, 120)); } catch {}
+  history.replaceState(null, "", location.pathname + "#signup"); // keep the key out of the address bar, screenshots and shared links
+  if (!Stu.read()) return renderSignup();
+  try { const me = (Stu.data || (await Stu.loadAll())).me; if (me?.pending) await askAccess({ full_name: me.name, phone_number: me.phone || "" }); } catch {}
+  Stu.data = null; go("learn");
+}
+const payRef = () => { try { return sessionStorage.getItem("fca-payref") || ""; } catch { return ""; } };
+const askAccess = (person, reference = "") => Stu.req("/rest/v1/rpc/request_access", { method: "POST", body: { ...person, buyer_key: buyerKey(), reference: reference || payRef() } });
+const refField = () => `<div><label for="su-ref" class="label">Payment reference (optional)</label><input id="su-ref" class="field" autocomplete="off" maxlength="120"><p class="mt-1 text-xs text-ink-soft">If your Nestuge receipt shows one, add it here. It helps Faith find your payment.</p></div>`;
+function renderSignup() {
+  app.innerHTML = EMBEDDED_PAGES["login"];
+  const main = app.querySelector("main"), f = main.querySelector("form");
+  main.querySelector("h1").textContent = "Create your account";
+  main.querySelector("h1").nextElementSibling.textContent = buyerKey() ? "Thank you for paying. Use the same email you paid with. Faith checks your payment, then opens your lessons." : "Do this after you've paid, with the same email. Faith checks your payment, then opens your lessons.";
+  f.outerHTML = `<form data-st-signup="1" class="space-y-4" novalidate>${personFields()}<div><label for="su-email" class="label">Email you paid with</label><input id="su-email" type="email" inputmode="email" autocomplete="email" class="field" maxlength="200"></div><div><label for="su-pass" class="label">Choose a password</label><input id="su-pass" type="password" autocomplete="new-password" class="field" maxlength="72"><p class="mt-1 text-xs text-ink-soft">At least 8 characters.</p></div>${refField()}<button type="submit" class="${BTN} bg-apricot-400 text-ink hover:bg-apricot-500 h-14 px-7 text-base w-full">Create account</button></form>`;
+  const old = main.querySelector('a[href^="/signup"]'); if (old) { old.previousSibling.nodeValue = "Already have an account? "; old.textContent = "Log in to it"; old.setAttribute("href", "#login"); }
+  if (Enrol.url && !buyerKey()) main.querySelector("form").insertAdjacentHTML("afterend", `<p class="mt-6 text-center text-sm text-ink-soft">Haven't paid yet? <a href="${esc(Enrol.url)}" target="_blank" rel="noopener" class="font-medium text-plum-700 underline">Pay on Nestuge first</a></p>`);
+  enhance("login"); addTurnstile(main.querySelector("form"));
+  window.scrollTo(0, 0);
+}
+const personFields = () => `<div><label for="su-name" class="label">Full name</label><input id="su-name" autocomplete="name" class="field" maxlength="120"></div><div><label for="su-phone" class="label">WhatsApp number</label><input id="su-phone" type="tel" inputmode="tel" autocomplete="tel" class="field" placeholder="+234 803 123 4567"><p class="mt-1 text-xs text-ink-soft">So Faith can tell you when your lessons are open. Outside Nigeria, start with your country code.</p></div>`;
+function readPerson(f) {
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const err = (id, m) => f.querySelector(id).insertAdjacentHTML("afterend", `<p data-err role="alert" class="mt-1 text-xs text-red-700">${m}</p>`);
+  const full_name = f.querySelector("#su-name").value.trim(), phone_number = cleanPhone(f.querySelector("#su-phone").value);
+  if (full_name.length < 2) err("#su-name", "Enter your full name");
+  if (!phone_number) err("#su-phone", "Enter a full phone number, like +234 803 123 4567");
+  return { person: { full_name, phone_number }, err };
+}
+async function signup(f) {
+  const btn = f.querySelector('button[type="submit"]'); if (btn.disabled) return;
+  const { person, err } = readPerson(f), email = f.querySelector("#su-email").value.trim().toLowerCase(), password = f.querySelector("#su-pass").value, reference = f.querySelector("#su-ref")?.value.trim() || "";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) err("#su-email", "Enter a valid email address");
+  if (password.length < 8) err("#su-pass", "Use at least 8 characters");
+  if (f.querySelector("[data-err]")) return;
+  const fail = (m) => btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="text-sm text-red-700">${m}</p>`);
+  let captcha = null;
+  try { captcha = turnstileToken(f); } catch { return fail("Please complete the security check first."); }
+  btn.disabled = true; btn.textContent = "Creating your account…";
+  try {
+    const d = await SB.req("/auth/v1/signup", { method: "POST", body: { email, password, ...(captcha ? { gotrue_meta_security: { captcha_token: captcha } } : {}) } });
+    if (!d?.access_token) throw Object.assign(new Error("confirm"), { kind: "needs_confirm" });
+    sessionStorage.removeItem("fca-as-faith"); Stu.data = null; Stu.save(d);
+    try { await askAccess(person, reference); } catch {} // if this fails, the next page asks for the details again
+    go("learn");
+  } catch (e) {
+    btn.disabled = false; btn.textContent = "Create account"; resetTurnstile(f);
+    const wa = `<a href="${FAITH_WA}" target="_blank" rel="noopener" class="underline">message Faith</a>`;
+    fail(e.kind === "user_already_exists" || e.kind === "email_exists" ? 'There\'s already an account with this email. <a href="#login" class="underline">Log in</a> instead.'
+      : e.kind === "weak_password" ? "Please choose a stronger password."
+      : e.kind === "signup_disabled" || e.kind === "needs_confirm" ? `New accounts aren't open yet. Please ${wa}.`
+      : e.status === 429 ? "Too many tries. Wait a few minutes, then try again." : `That didn't work. Check your internet and try again, or ${wa}.`);
+  }
+}
+// Logged in, but the details never reached Faith
+function renderFinish() {
+  studentShell(`<div class="st-narrow"><h1 class="text-h2 font-semibold">Finish your account</h1><p class="mt-2 text-ink-soft">Faith needs these to find your payment.</p><form data-st-finish="1" class="mt-6 space-y-4" novalidate>${personFields()}<button type="submit" class="${BTN_MAIN}">Send to Faith</button></form><button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button></div>`);
+}
+async function finishSignup(f) {
+  const btn = f.querySelector("button"), { person } = readPerson(f);
+  if (f.querySelector("[data-err]") || btn.disabled) return;
+  btn.disabled = true;
+  try { await askAccess(person); Stu.data = null; render(); }
+  catch (e) { if (e.status === 401) { Stu.clear(); return renderLogin("Please log in again to carry on."); } btn.disabled = false; btn.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="text-sm text-red-700">${e.status === 400 ? `Enrolment is closed right now. Please ${waLink("Hi Faith, I need help with my course account.")}.` : "That didn't send. Check your internet and try again."}</p>`); }
+}
+// Only Faith sees this: the same steps as a buyer, while everyone else still sees the waitlist
+function renderTry(t) {
+  payPage("Try it as a buyer", "Only you can see this page. Visitors still see what they saw before.", `<ol class="space-y-5"><li><p class="font-semibold">1. Pay on Nestuge</p><p class="mt-1 text-sm text-ink-soft">This opens your payment page in a new tab. It's a real payment unless you use a discount code that makes it free.</p><a href="${esc(t.url)}" target="_blank" rel="noopener" class="${BTN_WIDE} mt-3">Open my Nestuge page</a></li><li><p class="font-semibold">2. Create the account</p><p class="mt-1 text-sm text-ink-soft">Use the link in the message Nestuge sends you. If it hasn't come, press this instead. Use an email that has no login yet.</p><button type="button" data-try-signup="${esc(t.key)}" class="${BTN_LINE} w-full mt-3">I've paid, create my account</button></li><li><p class="font-semibold">3. Approve it</p><p class="mt-1 text-sm text-ink-soft">Go to your <a href="#admin-students" class="underline">Students page</a>, find the new account and press Approve.</p></li></ol>`);
+}
 // Logged in, but Paystack hasn't confirmed the payment yet
 let waitTimer;
-function renderWaiting(me) {
+async function renderWaiting(me) {
+  const at = location.hash;
+  if (me.from_buyer_link || me.pay_ref) return renderNestugeWait(me);
+  const mine = await Stu.token().then((token) => Pay.call({ action: "mine" }, { token })).catch(() => null);
+  if (location.hash !== at) return;
+  if (mine?.state === "none") return renderNestugeWait(me); // no Paystack payment belongs to this account
   studentShell(`<div class="st-narrow" data-st-waiting><h1 class="text-h2 font-semibold">Your account is ready, ${esc(me.name.split(" ")[0])}</h1><p class="mt-2 text-ink-soft">Your lessons open by themselves as soon as Paystack confirms your payment. This page keeps checking. You can also close it and log in again later.</p><section class="mt-6 rounded-[1.25rem] border border-line p-5"><h2 class="font-semibold">Taking longer than expected?</h2><p class="mt-1 text-sm text-ink-soft">Some bank transfers take a while. Don't pay again. If money has left your account and this page hasn't changed, message Faith.</p><div class="mt-4 flex flex-wrap gap-3"><a href="${faithWa(`Hi Faith, I've paid for the course and I'm waiting for my lessons to open.\nName: ${me.name}\nEmail: ${me.email}`)}" target="_blank" rel="noopener" class="${BTN_MAIN}">Message Faith on WhatsApp</a><button type="button" data-st-retry class="${BTN_LINE}">Check again</button></div></section><button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button></div>`);
   clearTimeout(waitTimer);
   let tries = 0;
@@ -1420,15 +1527,56 @@ function renderWaiting(me) {
   };
   look();
 }
+// Logged in, and Faith hasn't approved the Nestuge payment yet
+function renderNestugeWait(me) {
+  const msg = `Hi Faith, I've paid for the course and created my account.\nName: ${me.name}\nEmail: ${me.email}${me.pay_ref ? `\nPayment reference: ${me.pay_ref}` : ""}`;
+  studentShell(`<div class="st-narrow" data-st-waiting><h1 class="text-h2 font-semibold">Your account is ready, ${esc(me.name.split(" ")[0])}</h1><p class="mt-2 text-ink-soft">Faith checks each payment, then opens your lessons. You don't need to stay here. Log in again later, or leave this page open and it changes when you're in.</p><section class="mt-6 rounded-[1.25rem] border border-line p-5"><h2 class="font-semibold">Want to let Faith know?</h2><p class="mt-1 text-sm text-ink-soft">Faith looks for a payment made with ${esc(me.email)}. If you paid with a different email, send a message so your payment can be found.</p><div class="mt-4 flex flex-wrap gap-3"><a href="${FAITH_WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener" class="${BTN_MAIN}">Message Faith on WhatsApp</a><button type="button" data-st-retry class="${BTN_LINE}">Check again</button></div></section>${Enrol.url ? `<p class="mt-5 text-sm text-ink-soft">Haven't paid yet? <a href="${esc(Enrol.url)}" target="_blank" rel="noopener" class="font-medium text-plum-700 underline">Pay on Nestuge</a></p>` : ""}<button type="button" data-st-logout class="${BTN_LINE} mt-6">Log out</button></div>`);
+  clearTimeout(waitTimer);
+  const look = async () => {
+    if (!app.querySelector("[data-st-waiting]")) return;
+    if (!document.hidden) { try { const [m] = await Stu.req("/rest/v1/students?select=active&user_id=eq." + encodeURIComponent(Stu.read()?.id || "")); if (m?.active && app.querySelector("[data-st-waiting]")) { toast("Your lessons are open."); return render(); } } catch {} }
+    waitTimer = setTimeout(look, 15000);
+  };
+  waitTimer = setTimeout(look, 8000);
+}
 
 // Admin side
 const siteUrl = () => location.origin + location.pathname;
-function enrolCard(s) {
-  if (!s) return '<p class="mt-10 text-sm text-ink-soft">To take payments with Paystack, run the Paystack SQL in Supabase, then refresh this page.</p>';
-  const hook = SB_URL + "/functions/v1/fca-pay";
-  return `<details class="mt-10 rounded-[1.25rem] border border-line"${s.enrol_open ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Enrolment and Paystack</h2><span class="text-sm text-ink-soft" data-enrol-state>${enrolState(s.enrol_open)}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-enrol" class="st-pad border-t border-line" novalidate><p class="rounded-[1.25rem] bg-mist p-4 text-sm" data-pay-mode role="status">Checking your Paystack connection…</p>${s.site_url && s.site_url !== siteUrl() ? `<p class="mt-3 text-sm text-red-700 st-break">After paying, buyers go to ${esc(s.site_url)}. Press Save to send them to this address instead.</p>` : ""}<label for="en-price" class="label mt-4">Course price in naira</label><input id="en-price" inputmode="numeric" class="field" autocomplete="off" maxlength="12" value="${Number(s.price).toLocaleString("en-NG")}"><p class="mt-1 text-xs text-ink-soft">This is what people pay, and the price your site shows.</p><label class="st-check mt-3"><input type="checkbox" id="en-open"${s.enrol_open ? " checked" : ""}> Open enrolment to everyone</label><p class="text-sm text-ink-soft">When this is ticked, every Join the waitlist button becomes Enrol now.</p><div class="mt-4 flex flex-wrap gap-3"><button type="submit" class="${BTN_PLUM}">Save</button><button type="button" data-pay-test hidden class="${BTN_LINE}">Try a test payment</button></div><p class="mt-6 text-sm font-medium">Webhook URL for Paystack</p><p class="mt-1 text-sm text-ink-soft st-break">${esc(hook)}</p><button type="button" data-copy-link="${esc(hook)}" class="${BTN_LINE} mt-3">Copy webhook URL</button></form></details>`;
+const buyerLink = (key) => siteUrl() + "#signup-" + key;
+function enrolCard(s, setup) {
+  if (!s) return '<p class="mt-10 text-sm text-ink-soft">To take payments, run the Paystack SQL in Supabase, then refresh this page.</p>';
+  const hook = SB_URL + "/functions/v1/fca-pay", way = setup?.pay_with || "paystack", open = setup ? setup.enrol_open : s.enrol_open;
+  const pick = (v, name, sub) => `<label class="st-check mt-2"><input type="radio" name="way" value="${v}"${way === v ? " checked" : ""}> <span><span class="font-medium">${name}</span><span class="block text-sm text-ink-soft">${sub}</span></span></label>`;
+  const copy = (text, label) => `<p class="mt-1 text-sm text-ink-soft st-break">${esc(text)}</p><button type="button" data-copy-link="${esc(text)}" class="${BTN_LINE} mt-3">${label}</button>`;
+  return `<details class="mt-10 rounded-[1.25rem] border border-line"${open ? "" : " open"}><summary class="st-sum"><span class="st-grow"><h2 class="font-semibold">Enrolment and payments</h2><span class="text-sm text-ink-soft" data-enrol-state>${enrolState(open, way)}</span></span><span class="st-chev" aria-hidden="true"></span></summary><form id="ad-enrol" class="st-pad border-t border-line" novalidate data-setup="${setup ? 1 : ""}" data-key="${esc(setup?.buyer_key || "")}" data-saved="${esc([Number(s.price), setup?.nestuge_url || "", s.site_url].join("|"))}">`
+    + (setup ? `<fieldset><legend class="label">How people pay</legend>${pick("paystack", "Paystack", "Lessons open by themselves once the payment is confirmed.")}${pick("nestuge", "Nestuge", "You approve each person after you see their payment.")}</fieldset>` : '<p class="text-sm text-ink-soft">To use Nestuge too, run the Nestuge and Paystack SQL in Supabase, then refresh this page.</p>')
+    + (s.site_url && s.site_url !== siteUrl() ? `<p class="mt-3 text-sm text-red-700 st-break">After paying, buyers go to ${esc(s.site_url)}. Press Save to send them to this address instead.</p>` : "")
+    + `<label for="en-price" class="label mt-5">Course price in naira</label><input id="en-price" inputmode="numeric" class="field" autocomplete="off" maxlength="12" value="${Number(s.price).toLocaleString("en-NG")}"><p class="mt-1 text-xs text-ink-soft">The price your site shows, and what Paystack charges. Set the same price on Nestuge.</p>`
+    + `<div data-way="paystack"${way === "paystack" ? "" : " hidden"}><p class="mt-5 rounded-[1.25rem] bg-mist p-4 text-sm" data-pay-mode role="status">Checking your Paystack connection…</p></div>`
+    + (setup ? `<div data-way="nestuge"${way === "nestuge" ? "" : " hidden"}><p class="mt-5 rounded-[1.25rem] bg-mist p-4 text-sm" data-nes-mode role="status">Checking that new accounts can be made…</p><label for="en-url" class="label mt-4">Nestuge payment link</label><input id="en-url" type="url" inputmode="url" class="field" autocomplete="off" maxlength="500" placeholder="https://" value="${esc(setup.nestuge_url)}"><p class="mt-1 text-xs text-ink-soft">Visitors can't see this until you open enrolment.</p></div>` : "")
+    + `<label class="st-check mt-5"><input type="checkbox" id="en-open"${open ? " checked" : ""}> Open enrolment to everyone</label><p class="text-sm text-ink-soft">Leave this off while you're testing. When it's ticked, every Join the waitlist button becomes Enrol now.</p><div class="mt-4 flex flex-wrap gap-3"><button type="submit" class="${BTN_PLUM}">Save</button><button type="button" data-pay-test data-way="paystack" hidden class="${BTN_LINE}">Try a test payment</button>${setup ? `<button type="button" data-nes-test data-way="nestuge"${way === "nestuge" ? "" : " hidden"} class="${BTN_LINE}">Try it as a buyer</button>` : ""}</div>`
+    + `<div data-way="paystack"${way === "paystack" ? "" : " hidden"}><p class="mt-6 text-sm font-medium">Webhook URL for Paystack</p>${copy(hook, "Copy webhook URL")}</div>`
+    + (setup ? `<div data-way="nestuge"${way === "nestuge" ? "" : " hidden"}><p class="mt-6 text-sm font-medium">Your private buyer link</p><p class="mt-1 text-sm text-ink-soft">Put this in the message Nestuge sends to buyers. It opens the page where they create their account. Don't post it anywhere public.</p>${copy(buyerLink(setup.buyer_key), "Copy buyer link")}</div>` : "")
+    + "</form></details>";
 }
-const enrolState = (open) => (open ? "Open. Visitors see Enrol now" : "Closed. Visitors see Join the waitlist");
+const pickedWay = (f) => f.querySelector("[name=way]:checked")?.value || "paystack";
+let payMode = null; // "test", "live" or "missing" once Paystack has been checked
+function showWay(f) {
+  const way = pickedWay(f);
+  f.querySelectorAll("[data-way]").forEach((x) => { x.hidden = x.dataset.way !== way || ("payTest" in x.dataset && (!payMode || payMode === "missing")); });
+}
+document.addEventListener("change", (e) => { if (e.target.name === "way") showWay(e.target.form); });
+// Nestuge buyers make their own account, which needs two switches in Supabase
+async function signupsReady() {
+  const s = await SB.req("/auth/v1/settings");
+  return s.disable_signup ? 'New accounts are switched off. In Supabase, open Authentication, Sign In / Providers, and turn on "Allow new users to sign up".' : !s.mailer_autoconfirm ? 'In Supabase, open Authentication, Sign In / Providers, Email, and turn off "Confirm email". Otherwise buyers get stuck waiting for an email.' : "";
+}
+async function checkNestuge() {
+  const say = app.querySelector("[data-nes-mode]"); if (!say) return;
+  try { const todo = await signupsReady(); if (say.isConnected) say.textContent = todo || "New accounts can be made. Each one waits for you to approve it."; }
+  catch { if (say.isConnected) say.textContent = "Couldn't check your Supabase settings just now. Refresh to try again."; }
+}
+const enrolState = (open, way) => (open ? `Open with ${way === "nestuge" ? "Nestuge" : "Paystack"}. Visitors see Enrol now` : `Closed. Visitors see Join the waitlist`);
 function paymentsCard(pay) {
   if (!pay) return "";
   const list = pay.payments, todo = list.filter((p) => p.account === "waiting").length;
@@ -1438,8 +1586,19 @@ function paymentsCard(pay) {
 document.addEventListener("click", async (e) => {
   const c = e.target.closest("[data-copy-link]");
   if (c) return void navigator.clipboard?.writeText(c.dataset.copyLink).then(() => toast("Copied."), () => toast("Couldn't copy. Press and hold the text instead."));
-  if (e.target.closest("[data-pay-test]") && (await saveEnrol(app.querySelector("#ad-enrol"), true))) go("enrol");
+  const t = e.target.closest("[data-try-signup]");
+  if (t) { location.hash = "signup-" + t.dataset.trySignup; return; }
+  if (!e.target.closest("[data-pay-test], [data-nes-test]")) return;
+  const f = app.querySelector("#ad-enrol"), way = pickedWay(f), url = f.querySelector("#en-url")?.value.trim() || "";
+  f.querySelectorAll("[data-err]").forEach((x) => x.remove());
+  const no = (m) => f.querySelector('button[type="submit"]').parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`);
+  if (way === "nestuge" && !url) return no("Paste your Nestuge link and press Save first.");
+  if (formSum(f) !== f.dataset.saved) return no("Press Save first, so the test uses what you typed."); // the choice itself needn't be saved
+  if (way === "nestuge") { const todo = await signupsReady().catch(() => ""); if (todo) return no(todo); Stu.clear(); sessionStorage.removeItem("fca-as-faith"); }
+  Enrol.trying = { way, url, key: f.dataset.key }; go("enrol");
 });
+const priceOf = (f) => Number(f.querySelector("#en-price").value.replace(/[₦,\s]/g, ""));
+const formSum = (f) => [priceOf(f), f.querySelector("#en-url")?.value.trim() || "", siteUrl()].join("|");
 const payAdmin = (body) => Pay.call(body, { auth: true });
 const payProblem = (e) => (e.status === 404 || e.status === undefined ? "The fca-pay function isn't answering. Check that it's deployed in Supabase and that Verify JWT is off." : e.status === 401 || e.status === 403 ? "Log out and log in again. If this stays, turn off Verify JWT on the fca-pay function." : "Paystack couldn't be checked just now. Refresh to try again.");
 // Shows test or live, then asks Paystack about recent payments that never got confirmed
@@ -1449,7 +1608,7 @@ async function checkPaystack() {
     const { mode } = await payAdmin({ action: "mode" });
     if (!say.isConnected) return;
     say.textContent = mode === "live" ? "Paystack is live. Payments are real." : mode === "test" ? "Paystack is in test mode. No real money moves, and only you can pay." : "Your Paystack key isn't in Supabase yet. Add it as PAYSTACK_SECRET_KEY under Edge Functions, Secrets. Never paste it here.";
-    const go1 = app.querySelector("[data-pay-test]"); go1.hidden = mode === "missing"; go1.textContent = mode === "live" ? "Try a real payment" : "Try a test payment";
+    payMode = mode; const go1 = app.querySelector("[data-pay-test]"); showWay(go1.form); go1.textContent = mode === "live" ? "Try a real payment" : "Try a test payment";
     if (mode === "missing") return;
     const { found } = await payAdmin({ action: "sweep" });
     if (!found || !say.isConnected) return;
@@ -1458,29 +1617,40 @@ async function checkPaystack() {
     toast(`${found} payment${found === 1 ? "" : "s"} just confirmed.${typing ? " Refresh to see." : ""}`);
   } catch (e) { if (say.isConnected) say.textContent = payProblem(e); }
 }
-async function saveEnrol(f, quiet) {
+async function saveEnrol(f) {
   f.querySelectorAll("[data-err]").forEach((x) => x.remove());
-  const btn = f.querySelector('button[type="submit"]'), open = f.querySelector("#en-open").checked, price = Number(f.querySelector("#en-price").value.replace(/[₦,\s]/g, ""));
-  const fail = (m) => { btn.parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`); btn.disabled = false; return false; };
+  const btn = f.querySelector('button[type="submit"]'), open = f.querySelector("#en-open").checked, price = priceOf(f), way = pickedWay(f), box = f.querySelector("#en-url");
+  const fail = (m) => { btn.parentElement.insertAdjacentHTML("beforebegin", `<p data-err role="alert" class="mt-3 text-sm text-red-700">${m}</p>`); btn.disabled = false; };
   if (!Number.isInteger(price) || price < 100 || price > 5000000) return fail("Enter the price as a number, like 25000.");
+  let url = box?.value.trim() || "";
+  if (url && !/^[a-z]+:/i.test(url)) url = "https://" + url;
+  if (url) { try { const u = new URL(url); if (u.protocol !== "https:" || !u.hostname.includes(".")) throw 0; url = u.href; } catch { return fail("That doesn't look like a full link. Copy it from Nestuge again."); } }
+  if (open && way === "nestuge" && !url) return fail("Paste your Nestuge link first.");
   btn.disabled = true;
+  if (open && way === "paystack") {
+    try { const { mode } = await payAdmin({ action: "mode" }); if (mode !== "live") return fail(mode === "test" ? "Paystack is still in test mode. Put your live secret key in Supabase first, then open enrolment." : "Add your Paystack key in Supabase first, then open enrolment."); }
+    catch (e) { return fail(payProblem(e)); }
+  }
+  if (open && way === "nestuge") {
+    try { const todo = await signupsReady(); if (todo) return fail(todo); } catch { return fail("Couldn't check your Supabase settings. Check your internet and try again."); }
+  }
   try {
-    if (open) { const { mode } = await payAdmin({ action: "mode" }); if (mode !== "live") return fail(mode === "test" ? "Paystack is still in test mode. Put your live secret key in Supabase first, then open enrolment." : "Add your Paystack key in Supabase first, then open enrolment."); }
-  } catch (e) { return fail(payProblem(e)); }
-  try {
-    await rpc("save_pay_settings", { open, new_price: price, site: siteUrl() });
-    setEnrol({ enrol_open: open, price });
-    try { localStorage.setItem(ENROL_KEY, JSON.stringify({ enrol_open: open, price })); } catch {}
-    f.querySelector("#en-price").value = price.toLocaleString("en-NG");
-    app.querySelector("[data-enrol-state]").textContent = enrolState(open);
-    if (!quiet) toast(open ? "Saved. Enrolment is open." : "Saved. Enrolment is closed.");
-  } catch (e) { if (e.status === 401) { adminSignOut("Please log in again."); return false; } return fail("That didn't save. Please try again."); }
-  btn.disabled = false; return true;
+    if (f.dataset.setup) await rpc("save_enrol_setup", { open, way, url, new_price: price, site: siteUrl() });
+    else await rpc("save_pay_settings", { open, new_price: price, site: siteUrl() });
+  } catch (e) { return e.status === 401 ? adminSignOut("Please log in again.") : fail("That didn't save. Please try again."); }
+  const r = { enrol_open: open && way === "paystack", price, nestuge: open && way === "nestuge" ? url : "" };
+  setEnrol(r); keepEnrol(r);
+  f.querySelector("#en-price").value = price.toLocaleString("en-NG"); if (box) box.value = url;
+  f.dataset.saved = formSum(f);
+  app.querySelector("[data-enrol-state]").textContent = enrolState(open, way);
+  toast(open ? "Saved. Enrolment is open." : "Saved. Enrolment is closed.");
+  btn.disabled = false;
 }
 const waNumber = (p) => String(p || "").replace(/\D/g, "");
-function waitingList(rows) {
+function waitingList(rows, setup) {
+  const auto = (s) => !setup || setup.paystack_waiting.includes(s.user_id), by = rows.some((s) => !auto(s));
   if (!rows.length) return "";
-  return `<section class="mb-10"><h2 class="text-2xl font-semibold">Waiting for payment (${rows.length})</h2><p class="mt-1 text-ink-soft">Paystack hasn't confirmed these yet. They open by themselves when it does. Only press Approve if you can see their money yourself.</p><ul class="mt-4 space-y-3">${rows.map((s) => `<li class="st-person rounded-[1.25rem] border-[1.5px] border-plum-200 p-5" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}" data-phone="${esc(s.phone || "")}"><div class="st-grow"><p class="font-semibold">${esc(s.name)}</p><p class="text-sm st-break">${esc(s.email)}</p><p class="text-sm text-ink-soft">${s.phone ? `<a class="underline" target="_blank" rel="noopener" href="https://wa.me/${waNumber(s.phone)}">${esc(showPhone(s.phone))}</a> · ` : ""}${fmtDate(s.created_at)}</p></div><div class="flex flex-wrap gap-2"><button type="button" data-ad-do="approve" class="${BTN_MAIN}">Approve</button><button type="button" data-ad-do="decline" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Decline</button></div></li>`).join("")}</ul></section>`;
+  return `<section class="mb-10"><h2 class="text-2xl font-semibold">${by ? "Waiting for your approval" : "Waiting for payment"} (${rows.length})</h2><p class="mt-1 text-ink-soft">${by ? "Find each person in your Nestuge sales, using the email below, before you approve." : "Paystack hasn't confirmed these yet. They open by themselves when it does. Only press Approve if you can see their money yourself."}</p><ul class="mt-4 space-y-3">${rows.map((s) => `<li class="st-person rounded-[1.25rem] border-[1.5px] border-plum-200 p-5" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}" data-phone="${esc(s.phone || "")}"><div class="st-grow"><p class="font-semibold">${esc(s.name)}</p><p class="text-sm st-break">${esc(s.email)}</p><p class="text-sm text-ink-soft">${s.phone ? `<a class="underline" target="_blank" rel="noopener" href="https://wa.me/${waNumber(s.phone)}">${esc(showPhone(s.phone))}</a> · ` : ""}${fmtDate(s.created_at)}</p>${!by ? "" : auto(s) ? '<p class="text-sm text-ink-soft">Paying with Paystack. This one opens by itself once the payment is confirmed.</p>' : `${s.pay_ref ? `<p class="text-sm st-break">Payment reference: ${esc(s.pay_ref)}</p>` : ""}<p class="text-sm text-ink-soft">${s.from_buyer_link ? "Came from your private buyer link" : "Didn't come from your private buyer link"}</p>`}</div><div class="flex flex-wrap gap-2"><button type="button" data-ad-do="approve" class="${BTN_MAIN}">Approve</button><button type="button" data-ad-do="decline" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Decline</button></div></li>`).join("")}</ul></section>`;
 }
 async function markWaiting() {
   try { const n = (await rpc("student_list")).filter((s) => s.pending).length, a = app.querySelector('nav[aria-label="Admin"] a[href="#admin-students"]'); if (n && a) a.innerHTML = `Students <span class="rounded-full px-2 text-xs font-semibold bg-apricot-400">${n}<span class="sr-only"> waiting</span></span>`; } catch {}
@@ -1543,7 +1713,7 @@ function renderLogin(note) {
   f.querySelectorAll('input[type="hidden"]').forEach((i) => i.remove());
   const forgot = f.querySelector('a[href="/forgot-password"]');
   if (forgot) { forgot.setAttribute("href", FAITH_WA + "?text=" + encodeURIComponent("Hi Faith, I forgot my password for the academy. Could you send me a new one?")); forgot.target = "_blank"; forgot.rel = "noopener"; forgot.textContent = "Forgot password? Ask Faith"; }
-  const nu = main.querySelector('a[href^="/signup"]'), paid = Enrol.open || Pay.read(); if (nu) { nu.setAttribute("href", paid ? "#welcome" : "#join"); nu.textContent = paid ? "Finish your account" : "Join the waitlist"; nu.previousSibling.nodeValue = paid ? "Paid already? " : "Not a student yet? "; }
+  const nu = main.querySelector('a[href^="/signup"]'), paid = Enrol.open || Pay.read(); if (nu) { const [to, text] = paid ? (Pay.read() ? ["#welcome", "Finish your account"] : finishLink()) : ["#join", "Join the waitlist"]; nu.setAttribute("href", to); nu.textContent = text; nu.previousSibling.nodeValue = paid ? "Paid already? " : "Not a student yet? "; }
   enhance("login"); addTurnstile(f);
   window.scrollTo(0, 0);
 }
@@ -1583,6 +1753,7 @@ async function renderStudent(id) {
   if (!d.lessons.length || (d.me && !d.me.active)) {
     Stu.data = null; // look again next time, in case access is switched back on
     if (d.me?.pending) return renderWaiting(d.me);
+    if (!d.me && !d.faith && (Enrol.url || buyerKey())) return renderFinish();
     studentShell(`<h1 class="text-h2 font-semibold">Your access isn't on</h1><p class="mt-2 max-w-2xl text-ink-soft">You're logged in, but this account can't open the course right now. Message Faith to sort it out.</p><div class="mt-6 flex flex-wrap gap-3"><a href="${FAITH_WA}" target="_blank" rel="noopener" class="${BTN_MAIN}">Message Faith</a><button type="button" data-st-logout class="${BTN_LINE}">Log out</button></div>`);
     return;
   }
@@ -1772,7 +1943,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("submit", (e) => {
   const f = e.target; if (f.dataset.hub) return;
-  const fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.id === "ad-enrol" ? saveEnrol : f.dataset.payStart ? startPay : f.dataset.payClaim ? claimPay : f.dataset.payRef ? findRef : f.dataset.adLesson ? saveLesson : f.id === "ad-new-lesson" ? addLesson : null;
+  const fn = f.dataset.studentLogin ? studentLogin : "stPassword" in f.dataset ? savePassword : f.id === "ad-student" ? addStudent : f.id === "ad-bunny" ? saveBunny : f.id === "ad-enrol" ? saveEnrol : f.dataset.stSignup ? signup : f.dataset.stFinish ? finishSignup : f.dataset.payStart ? startPay : f.dataset.payClaim ? claimPay : f.dataset.payRef ? findRef : f.dataset.adLesson ? saveLesson : f.id === "ad-new-lesson" ? addLesson : null;
   if (!fn) return;
   e.preventDefault(); e.stopImmediatePropagation(); fn(f);
 }, true);
@@ -1805,14 +1976,14 @@ const fnProblem = (e) => (e.status === 409 ? "There's already a login with this 
 let enrolling = null; // someone picked from the waitlist
 
 async function renderAdminStudents() {
-  const box = adminPage("admin-students", "Students", "Everyone who can watch your lessons, and anyone whose payment is on its way.");
-  let all, enrol, pay;
-  try { [all, enrol, pay] = await Promise.all([rpc("student_list"), SB.req("/rest/v1/pay_settings?select=enrol_open,price,site_url", { auth: true }).then((r) => r[0], () => null), rpc("pay_admin").catch(() => null)]); } catch (e) { return adminProblem(box, e); }
+  const box = adminPage("admin-students", "Students", "Everyone who can watch your lessons, and anyone waiting to get in.");
+  let all, enrol, pay, setup; Enrol.trying = null;
+  try { [all, enrol, pay, setup] = await Promise.all([rpc("student_list"), SB.req("/rest/v1/pay_settings?select=enrol_open,price,site_url", { auth: true }).then((r) => r[0], () => null), rpc("pay_admin").catch(() => null), rpc("enrol_setup").catch(() => null)]); } catch (e) { return adminProblem(box, e); }
   const rows = all.filter((s) => !s.pending);
   if (!box.isConnected) return;
   const who = enrolling; enrolling = null;
-  box.innerHTML = `<div data-ad-login></div>${waitingList(all.filter((s) => s.pending))}<section class="rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Add a student yourself</h2><form id="ad-student" novalidate autocomplete="off"><div class="st-two"><div><label for="ad-name" class="label mt-4">Name</label><input id="ad-name" class="field" maxlength="120" autocomplete="off" value="${esc(who?.name || "")}"></div><div><label for="ad-email" class="label mt-4">Email address</label><input id="ad-email" type="email" inputmode="email" class="field" maxlength="200" autocomplete="off" value="${esc(who?.email || "")}"></div></div><button type="submit" class="${BTN_MAIN} mt-5">Create their login</button></form></section><h2 class="mt-10 text-2xl font-semibold">Your students (${rows.length})</h2><ul class="mt-4 space-y-3">${rows.map((s) => `<li class="st-person rounded-[1.25rem] border border-line p-5" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}" data-active="${s.active ? 1 : ""}"><div class="st-grow"><p class="font-semibold">${esc(s.name)}${s.active ? "" : ' <span class="st-soon">Paused</span>'}</p><p class="text-sm text-ink-soft st-break">${esc(s.email)}</p><p class="text-sm text-ink-soft">${s.done} lesson${Number(s.done) === 1 ? "" : "s"} done · Added ${new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p></div><div class="st-acts"><button type="button" data-ad-do="reset" class="${BTN} hover:bg-mist h-11 px-4 text-sm">New password</button><button type="button" data-ad-do="pause" class="${BTN} hover:bg-mist h-11 px-4 text-sm">${s.active ? "Pause access" : "Turn access on"}</button><button type="button" data-ad-do="remove" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Remove</button></div></li>`).join("") || '<li class="text-ink-soft">No students yet.</li>'}</ul>${enrolCard(enrol)}${paymentsCard(pay)}`;
-  checkPaystack();
+  box.innerHTML = `<div data-ad-login></div>${waitingList(all.filter((s) => s.pending), setup)}<section class="rounded-[1.25rem] border border-line p-5"><h2 class="text-xl font-semibold">Add a student yourself</h2><form id="ad-student" novalidate autocomplete="off"><div class="st-two"><div><label for="ad-name" class="label mt-4">Name</label><input id="ad-name" class="field" maxlength="120" autocomplete="off" value="${esc(who?.name || "")}"></div><div><label for="ad-email" class="label mt-4">Email address</label><input id="ad-email" type="email" inputmode="email" class="field" maxlength="200" autocomplete="off" value="${esc(who?.email || "")}"></div></div><button type="submit" class="${BTN_MAIN} mt-5">Create their login</button></form></section><h2 class="mt-10 text-2xl font-semibold">Your students (${rows.length})</h2><ul class="mt-4 space-y-3">${rows.map((s) => `<li class="st-person rounded-[1.25rem] border border-line p-5" data-id="${esc(s.user_id)}" data-name="${esc(s.name)}" data-active="${s.active ? 1 : ""}"><div class="st-grow"><p class="font-semibold">${esc(s.name)}${s.active ? "" : ' <span class="st-soon">Paused</span>'}</p><p class="text-sm text-ink-soft st-break">${esc(s.email)}</p><p class="text-sm text-ink-soft">${s.done} lesson${Number(s.done) === 1 ? "" : "s"} done · Added ${new Date(s.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</p></div><div class="st-acts"><button type="button" data-ad-do="reset" class="${BTN} hover:bg-mist h-11 px-4 text-sm">New password</button><button type="button" data-ad-do="pause" class="${BTN} hover:bg-mist h-11 px-4 text-sm">${s.active ? "Pause access" : "Turn access on"}</button><button type="button" data-ad-do="remove" class="${BTN} text-red-700 hover:bg-red-50 h-11 px-4 text-sm">Remove</button></div></li>`).join("") || '<li class="text-ink-soft">No students yet.</li>'}</ul>${enrolCard(enrol, setup)}${paymentsCard(pay)}`;
+  checkPaystack(); checkNestuge();
 }
 const loginLink = () => location.origin + location.pathname + "#login";
 function showLogin(d) {
